@@ -86,6 +86,8 @@ model Nominee {
   categoryId    String
   userId        String?
   customName    String?
+  // optional nominee photo; falls back to the member's profile photo
+  photoUrl      String?
   // normalized identity for uniqueness: "user:<id>" or "custom:<lower name>"
   identityKey   String
   nominatedById String

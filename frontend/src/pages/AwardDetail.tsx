@@ -384,6 +384,7 @@ function CategoryCard({
 }) {
   const [memberId, setMemberId] = useState("");
   const [customName, setCustomName] = useState("");
+  const [photoUrl, setPhotoUrl] = useState("");
   const votedNames = members
     .filter((m) => category.votedMemberIds.includes(m.id))
     .map((m) => m.nickname || m.name);
@@ -394,11 +395,13 @@ function CategoryCard({
       () =>
         post(`/api/awards/${awardId}/categories/${category.id}/nominees`, {
           ...(customName.trim() ? { customName: customName.trim() } : { userId: memberId }),
+          ...(photoUrl.trim() ? { photoUrl: photoUrl.trim() } : {}),
         }),
       isAdmin ? "Indicação registrada." : "Indicação enviada. Aguardando aprovação do administrador.",
     );
     setMemberId("");
     setCustomName("");
+    setPhotoUrl("");
   }
 
   return (
@@ -541,7 +544,8 @@ function CategoryCard({
       )}
 
       {isMember && category.approved && category.status === "OPEN" ? (
-        <form onSubmit={nominate} className="mt-4 flex flex-col gap-2 sm:flex-row">
+        <form onSubmit={nominate} className="mt-4 flex flex-col gap-2">
+          <div className="flex flex-col gap-2 sm:flex-row">
           <select
             value={memberId}
             onChange={(e) => setMemberId(e.target.value)}
@@ -566,6 +570,15 @@ function CategoryCard({
           <GhostButton type="submit" disabled={busy || (!memberId && !customName.trim())}>
             Indicar
           </GhostButton>
+          </div>
+          <input
+            type="url"
+            value={photoUrl}
+            onChange={(e) => setPhotoUrl(e.target.value)}
+            placeholder="URL da foto do indicado (opcional, https://…)"
+            aria-label="URL da foto do indicado"
+            className="rounded-xl border border-white/15 bg-black/40 px-4 py-2.5 placeholder:text-white/30"
+          />
         </form>
       ) : null}
 

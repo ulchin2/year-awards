@@ -90,6 +90,7 @@ const nomineeSchema = z
   .object({
     userId: z.string().min(1).optional(),
     customName: z.string().trim().min(1).max(80).optional(),
+    photoUrl: httpsUrl.optional(),
   })
   .refine((d) => Boolean(d.userId) !== Boolean(d.customName), {
     message: "Indique um membro do grupo ou um nome personalizado.",
@@ -278,7 +279,7 @@ awardsRouter.get("/:id", optionalAuth, async (req: AuthedRequest, res) => {
             userId: n.userId,
             customName: n.customName,
             displayName: n.user ? n.user.nickname || n.user.name : n.customName,
-            photoUrl: n.user?.photoUrl ?? null,
+            photoUrl: n.photoUrl ?? n.user?.photoUrl ?? null,
             nominatedBy: n.nominatedBy,
             approved: n.approved,
             supportCount: n._count.supports,
@@ -478,6 +479,7 @@ awardsRouter.post(
           categoryId: category.id,
           userId: data.userId ?? null,
           customName: data.customName ?? null,
+          photoUrl: data.photoUrl ?? null,
           identityKey: nomineeIdentityKey(data.userId ?? null, data.customName ?? null),
           nominatedById: req.userId as string,
           approved: isAdmin(role),
@@ -610,7 +612,7 @@ awardsRouter.get("/:id/results", optionalAuth, async (req: AuthedRequest, res) =
               return {
                 id: n.id,
                 displayName: n.user ? n.user.nickname || n.user.name : n.customName,
-                photoUrl: n.user?.photoUrl ?? null,
+                photoUrl: n.photoUrl ?? n.user?.photoUrl ?? null,
                 votes: visible ? (result?.votes ?? 0) : null,
                 percent: visible ? (result?.percent ?? 0) : null,
                 rank: visible ? (result?.rank ?? null) : null,

@@ -69,7 +69,8 @@ plano pago antes de guardar dados que importam.
 - Categorias: participante sugere, admin aprova/edita/exclui, abre/fecha
   indicações, limite de indicados
 - Indicações: membros do grupo, nomes personalizados se o admin habilitar,
-  sem duplicar, apoio a indicação existente, aprovação/rejeição pelo admin
+  foto opcional do indicado (sem foto, usa a do perfil), sem duplicar, apoio
+  a indicação existente, aprovação/rejeição pelo admin
 - Votação: um voto por categoria (constraint no banco), troca de voto enquanto
   aberta, admin abre/encerra, progresso de participação
 - Resultados: vencedor, votos e percentual, 2º/3º colocados, empates sinalizados;
