@@ -1,0 +1,562 @@
+import { useCallback, useEffect, useState, type FormEvent } from "react";
+import { Link, useParams } from "react-router-dom";
+import {
+  api,
+  del,
+  patch,
+  post,
+  type AwardDetail as AwardDetailData,
+  type Category,
+} from "../lib/api";
+import { useAuth } from "../lib/auth";
+import { Avatar, Card, Empty, ErrorNote, Field, GhostButton, GoldButton, Loading } from "../components/ui";
+
+export function AwardDetailPage() {
+  const { id } = useParams<{ id: string }>();
+  const { user } = useAuth();
+  const [data, setData] = useState<AwardDetailData | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  const load = useCallback(async () => {
+    try {
+      setData(await api<AwardDetailData>(`/api/awards/${id}`));
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Erro ao carregar.");
+    }
+  }, [id]);
+
+  useEffect(() => {
+    void load();
+  }, [load]);
+
+  async function act(action: () => Promise<unknown>, success: string) {
+    setBusy(true);
+    setError(null);
+    setNotice(null);
+    try {
+      await action();
+      setNotice(success);
+      await load();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Algo deu errado.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  if (!data) {
+    return (
+      <main className="mx-auto max-w-5xl px-4 py-10">
+        <ErrorNote message={error} />
+        {!error ? <Loading /> : null}
+      </main>
+    );
+  }
+
+  const { award, members, categories } = data;
+  const isAdmin = award.myRole === "ADMIN";
+  const isMember = Boolean(award.myRole);
+  const votingOpen = award.settings?.votingOpen ?? false;
+  const inviteLink = award.inviteCode
+    ? `${window.location.origin}/join/${award.inviteCode}`
+    : null;
+
+  return (
+    <main className="mx-auto max-w-5xl px-4 py-10">
+      <header className="text-center">
+        <p className="text-xs uppercase tracking-[0.4em] text-[#d4af37]">
+          {award.year} · {award.isPublic ? "pública" : "privada"}
+          {votingOpen ? " · votação aberta" : ""}
+        </p>
+        <h1 className="gold-text mt-2 text-5xl font-bold">{award.name}</h1>
+        {award.description ? <p className="mx-auto mt-3 max-w-xl text-white/70">{award.description}</p> : null}
+        <div className="mt-6 flex flex-wrap justify-center gap-3">
+          <Link to={`/awards/${award.id}/ceremony`}>
+            <GoldButton>Cerimônia e resultados</GoldButton>
+          </Link>
+          {!isMember && user ? (
+            <GhostButton
+              disabled={busy}
+              onClick={() =>
+                void act(async () => {
+                  if (!award.inviteCode) throw new Error("Peça um código de convite ao administrador.");
+                  await post("/api/awards/join", { code: award.inviteCode });
+                }, "Você entrou na premiação.")
+              }
+            >
+              Participar
+            </GhostButton>
+          ) : null}
+        </div>
+      </header>
+
+      <div className="mt-6 space-y-3">
+        <ErrorNote message={error} />
+        {notice ? (
+          <p className="rounded-xl border border-[#d4af37]/40 bg-[#2a2410]/60 px-4 py-2 text-sm text-[#f0d98c]">{notice}</p>
+        ) : null}
+      </div>
+
+      {isMember && inviteLink ? (
+        <section className="mt-8">
+          <Card>
+            <h2 className="text-xl font-bold">Convite</h2>
+            <p className="mt-2 text-sm text-white/65">
+              Código: <span className="font-mono text-[#f0d98c]">{award.inviteCode}</span>
+            </p>
+            <p className="mt-1 break-all text-sm text-white/65">{inviteLink}</p>
+            <div className="mt-3 flex flex-wrap gap-2">
+              <GhostButton
+                onClick={() => {
+                  void navigator.clipboard.writeText(inviteLink);
+                  setNotice("Link de convite copiado.");
+                }}
+              >
+                Copiar link
+              </GhostButton>
+              {isAdmin ? (
+                <GhostButton
+                  disabled={busy}
+                  onClick={() =>
+                    void act(async () => {
+                      const result = await post<{ invitation: { token: string } }>(
+                        `/api/awards/${award.id}/invitations`,
+                        { expiresInDays: 30 },
+                      );
+                      await navigator.clipboard.writeText(
+                        `${window.location.origin}/join/${result.invitation.token}`,
+                      );
+                    }, "Convite temporário criado e link copiado (vale 30 dias).")
+                  }
+                >
+                  Criar convite temporário
+                </GhostButton>
+              ) : null}
+            </div>
+          </Card>
+        </section>
+      ) : null}
+
+      {isAdmin ? (
+        <AdminPanel
+          awardId={award.id}
+          settings={award.settings}
+          isPublic={award.isPublic}
+          busy={busy}
+          act={act}
+        />
+      ) : null}
+
+      <section className="mt-10">
+        <h2 className="text-2xl font-bold">Participantes ({members.length})</h2>
+        <div className="mt-4 grid gap-3 sm:grid-cols-2">
+          {members.map((member) => (
+            <Card key={member.memberId}>
+              <div className="flex items-center gap-3">
+                <Avatar name={member.nickname || member.name} photoUrl={member.photoUrl} />
+                <div className="min-w-0 flex-1">
+                  <p className="truncate font-bold">{member.nickname || member.name}</p>
+                  <p className="text-sm text-white/60">
+                    {member.role === "ADMIN" ? "Administrador" : "Participante"}
+                    {member.id === user?.id ? " · você" : ""}
+                  </p>
+                </div>
+                {isAdmin && member.id !== award.creatorId ? (
+                  <GhostButton
+                    disabled={busy}
+                    onClick={() =>
+                      void act(
+                        () => del(`/api/awards/${award.id}/members/${member.id}`),
+                        "Participante removido.",
+                      )
+                    }
+                  >
+                    Remover
+                  </GhostButton>
+                ) : null}
+              </div>
+            </Card>
+          ))}
+        </div>
+      </section>
+
+      <section className="mt-10">
+        <h2 className="text-2xl font-bold">Categorias</h2>
+        {isMember ? (
+          <SuggestCategory awardId={award.id} isAdmin={isAdmin} busy={busy} act={act} />
+        ) : null}
+        {categories.length === 0 ? (
+          <div className="mt-4">
+            <Empty
+              title="Nenhuma categoria ainda"
+              hint={isMember ? "Sugira a primeira: maior emocionado do ano, maior sumido do grupo…" : "Volte quando as categorias forem anunciadas."}
+            />
+          </div>
+        ) : (
+          <div className="mt-4 space-y-5">
+            {categories.map((category) => (
+              <CategoryCard
+                key={category.id}
+                awardId={award.id}
+                category={category}
+                members={members}
+                isAdmin={isAdmin}
+                isMember={isMember}
+                votingOpen={votingOpen}
+                allowCustom={award.settings?.allowCustomNominees ?? false}
+                busy={busy}
+                act={act}
+              />
+            ))}
+          </div>
+        )}
+      </section>
+    </main>
+  );
+}
+
+type Act = (action: () => Promise<unknown>, success: string) => Promise<void>;
+
+function AdminPanel({
+  awardId,
+  settings,
+  isPublic,
+  busy,
+  act,
+}: {
+  awardId: string;
+  settings: AwardDetailData["award"]["settings"];
+  isPublic: boolean;
+  busy: boolean;
+  act: Act;
+}) {
+  const votingOpen = settings?.votingOpen ?? false;
+  function toggle(body: Record<string, boolean>, success: string) {
+    void act(() => patch(`/api/awards/${awardId}/settings`, body), success);
+  }
+  return (
+    <section className="mt-8">
+      <Card>
+        <h2 className="text-xl font-bold">Painel do administrador</h2>
+        <div className="mt-4 flex flex-wrap gap-2">
+          <GoldButton
+            disabled={busy}
+            onClick={() =>
+              toggle({ votingOpen: !votingOpen }, votingOpen ? "Votação encerrada." : "Votação aberta. Que comecem os votos.")
+            }
+          >
+            {votingOpen ? "Encerrar votação" : "Abrir votação"}
+          </GoldButton>
+          <GhostButton
+            disabled={busy}
+            onClick={() =>
+              toggle(
+                { hideResultsUntilClose: !(settings?.hideResultsUntilClose ?? true) },
+                "Configuração de resultados atualizada.",
+              )
+            }
+          >
+            Resultados ocultos até encerrar: {settings?.hideResultsUntilClose ? "sim" : "não"}
+          </GhostButton>
+          <GhostButton
+            disabled={busy}
+            onClick={() =>
+              toggle(
+                { allowCustomNominees: !(settings?.allowCustomNominees ?? false) },
+                "Configuração de indicações atualizada.",
+              )
+            }
+          >
+            Indicações personalizadas: {settings?.allowCustomNominees ? "sim" : "não"}
+          </GhostButton>
+          <GhostButton
+            disabled={busy}
+            onClick={() => toggle({ isPublic: !isPublic }, "Visibilidade atualizada.")}
+          >
+            Premiação pública: {isPublic ? "sim" : "não"}
+          </GhostButton>
+        </div>
+      </Card>
+    </section>
+  );
+}
+
+function SuggestCategory({
+  awardId,
+  isAdmin,
+  busy,
+  act,
+}: {
+  awardId: string;
+  isAdmin: boolean;
+  busy: boolean;
+  act: Act;
+}) {
+  const [name, setName] = useState("");
+  const [description, setDescription] = useState("");
+  const [limit, setLimit] = useState(5);
+  const [open, setOpen] = useState(false);
+
+  async function submit(event: FormEvent) {
+    event.preventDefault();
+    await act(
+      () =>
+        post(`/api/awards/${awardId}/categories`, {
+          name,
+          description: description || undefined,
+          nomineeLimit: limit,
+        }),
+      isAdmin ? "Categoria criada." : "Categoria sugerida. Aguardando aprovação do administrador.",
+    );
+    setName("");
+    setDescription("");
+    setOpen(false);
+  }
+
+  if (!open) {
+    return (
+      <div className="mt-4">
+        <GhostButton onClick={() => setOpen(true)}>
+          {isAdmin ? "Nova categoria" : "Sugerir categoria"}
+        </GhostButton>
+      </div>
+    );
+  }
+  return (
+    <form onSubmit={submit} className="mt-4">
+      <Card>
+        <div className="space-y-3">
+          <Field label="Nome da categoria" required placeholder="Ex.: Maior emocionado do ano 🥹" value={name} onChange={(e) => setName(e.target.value)} />
+          <Field label="Descrição (opcional)" value={description} onChange={(e) => setDescription(e.target.value)} />
+          <Field label="Limite de indicados" type="number" min={2} max={20} value={limit} onChange={(e) => setLimit(Number(e.target.value))} />
+          <div className="flex gap-2">
+            <GoldButton type="submit" disabled={busy}>{isAdmin ? "Criar" : "Enviar sugestão"}</GoldButton>
+            <GhostButton type="button" onClick={() => setOpen(false)}>Cancelar</GhostButton>
+          </div>
+        </div>
+      </Card>
+    </form>
+  );
+}
+
+function CategoryCard({
+  awardId,
+  category,
+  members,
+  isAdmin,
+  isMember,
+  votingOpen,
+  allowCustom,
+  busy,
+  act,
+}: {
+  awardId: string;
+  category: Category;
+  members: AwardDetailData["members"];
+  isAdmin: boolean;
+  isMember: boolean;
+  votingOpen: boolean;
+  allowCustom: boolean;
+  busy: boolean;
+  act: Act;
+}) {
+  const [memberId, setMemberId] = useState("");
+  const [customName, setCustomName] = useState("");
+  const votedNames = members
+    .filter((m) => category.votedMemberIds.includes(m.id))
+    .map((m) => m.nickname || m.name);
+
+  async function nominate(event: FormEvent) {
+    event.preventDefault();
+    await act(
+      () =>
+        post(`/api/awards/${awardId}/categories/${category.id}/nominees`, {
+          ...(customName.trim() ? { customName: customName.trim() } : { userId: memberId }),
+        }),
+      isAdmin ? "Indicação registrada." : "Indicação enviada. Aguardando aprovação do administrador.",
+    );
+    setMemberId("");
+    setCustomName("");
+  }
+
+  return (
+    <Card>
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <h3 className="text-2xl font-bold">{category.name}</h3>
+          {category.description ? <p className="mt-1 text-sm text-white/65">{category.description}</p> : null}
+          <p className="mt-2 text-xs uppercase tracking-widest text-[#d4af37]">
+            {!category.approved
+              ? "aguardando aprovação"
+              : category.status === "OPEN"
+                ? "indicações abertas"
+                : "indicações encerradas"}
+            {` · ${category.nominees.length}/${category.nomineeLimit} indicados`}
+            {` · ${category.voteCount} votos`}
+          </p>
+        </div>
+        {isAdmin ? (
+          <div className="flex flex-wrap gap-2">
+            {!category.approved ? (
+              <GoldButton
+                disabled={busy}
+                onClick={() =>
+                  void act(
+                    () => patch(`/api/awards/${awardId}/categories/${category.id}`, { approved: true }),
+                    "Categoria aprovada.",
+                  )
+                }
+              >
+                Aprovar
+              </GoldButton>
+            ) : null}
+            <GhostButton
+              disabled={busy}
+              onClick={() =>
+                void act(
+                  () =>
+                    patch(`/api/awards/${awardId}/categories/${category.id}`, {
+                      status: category.status === "OPEN" ? "CLOSED" : "OPEN",
+                    }),
+                  category.status === "OPEN" ? "Indicações encerradas." : "Indicações reabertas.",
+                )
+              }
+            >
+              {category.status === "OPEN" ? "Encerrar indicações" : "Reabrir indicações"}
+            </GhostButton>
+            <GhostButton
+              disabled={busy}
+              onClick={() =>
+                void act(
+                  () => del(`/api/awards/${awardId}/categories/${category.id}`),
+                  "Categoria excluída.",
+                )
+              }
+            >
+              Excluir
+            </GhostButton>
+          </div>
+        ) : null}
+      </div>
+
+      {category.nominees.length === 0 ? (
+        <p className="mt-4 text-sm text-white/60">Nenhum indicado ainda.</p>
+      ) : (
+        <ul className="mt-4 grid gap-3 sm:grid-cols-2">
+          {category.nominees.map((nominee) => (
+            <li key={nominee.id} className="rounded-2xl border border-white/10 bg-black/30 p-4">
+              <div className="flex items-center gap-3">
+                <Avatar name={nominee.displayName ?? "?"} photoUrl={nominee.photoUrl} />
+                <div className="min-w-0 flex-1">
+                  <p className="truncate font-bold">{nominee.displayName}</p>
+                  <p className="text-xs text-white/55">
+                    indicado por {nominee.nominatedBy.name}
+                    {nominee.approved ? "" : " · aguardando aprovação"}
+                    {` · ${nominee.supportCount} apoios`}
+                  </p>
+                </div>
+              </div>
+              <div className="mt-3 flex flex-wrap gap-2">
+                {isMember && nominee.approved && votingOpen ? (
+                  <GoldButton
+                    disabled={busy}
+                    onClick={() =>
+                      void act(
+                        () =>
+                          post(`/api/awards/${awardId}/categories/${category.id}/vote`, {
+                            nomineeId: nominee.id,
+                          }),
+                        category.iVoted ? "Voto atualizado." : "Voto registrado. Segredo guardado.",
+                      )
+                    }
+                  >
+                    {category.iVoted ? "Votar neste" : "Votar"}
+                  </GoldButton>
+                ) : null}
+                {isMember ? (
+                  <GhostButton
+                    disabled={busy || nominee.supportedByMe}
+                    onClick={() =>
+                      void act(
+                        () => post(`/api/awards/${awardId}/nominees/${nominee.id}/support`, {}),
+                        "Apoio registrado.",
+                      )
+                    }
+                  >
+                    {nominee.supportedByMe ? "Você apoiou" : "Apoiar indicação"}
+                  </GhostButton>
+                ) : null}
+                {isAdmin && !nominee.approved ? (
+                  <>
+                    <GhostButton
+                      disabled={busy}
+                      onClick={() =>
+                        void act(
+                          () => patch(`/api/awards/${awardId}/nominees/${nominee.id}`, { approved: true }),
+                          "Indicação aprovada.",
+                        )
+                      }
+                    >
+                      Aprovar
+                    </GhostButton>
+                    <GhostButton
+                      disabled={busy}
+                      onClick={() =>
+                        void act(
+                          () => patch(`/api/awards/${awardId}/nominees/${nominee.id}`, { approved: false }),
+                          "Indicação rejeitada.",
+                        )
+                      }
+                    >
+                      Rejeitar
+                    </GhostButton>
+                  </>
+                ) : null}
+              </div>
+            </li>
+          ))}
+        </ul>
+      )}
+
+      {isMember && category.approved && category.status === "OPEN" ? (
+        <form onSubmit={nominate} className="mt-4 flex flex-col gap-2 sm:flex-row">
+          <select
+            value={memberId}
+            onChange={(e) => setMemberId(e.target.value)}
+            className="flex-1 rounded-xl border border-white/15 bg-black/40 px-4 py-2.5"
+            aria-label="Indicar membro do grupo"
+          >
+            <option value="">Indicar membro do grupo…</option>
+            {members.map((member) => (
+              <option key={member.id} value={member.id}>
+                {member.nickname || member.name}
+              </option>
+            ))}
+          </select>
+          {allowCustom ? (
+            <input
+              value={customName}
+              onChange={(e) => setCustomName(e.target.value)}
+              placeholder="ou nome personalizado"
+              className="flex-1 rounded-xl border border-white/15 bg-black/40 px-4 py-2.5 placeholder:text-white/30"
+            />
+          ) : null}
+          <GhostButton type="submit" disabled={busy || (!memberId && !customName.trim())}>
+            Indicar
+          </GhostButton>
+        </form>
+      ) : null}
+
+      {votingOpen || category.voteCount > 0 ? (
+        <p className="mt-4 text-sm text-white/60">
+          {category.iVoted ? "Você já votou nesta categoria. " : ""}
+          {votedNames.length > 0
+            ? `Já votaram: ${votedNames.join(", ")} (${votedNames.length}/${members.length}).`
+            : "Ninguém votou ainda nesta categoria."}
+        </p>
+      ) : null}
+    </Card>
+  );
+}
