@@ -469,6 +469,30 @@ awardsRouter.delete("/:id/categories/:categoryId", requireAuth, async (req: Auth
   }
 });
 
+/**
+ * A person's photo is global: setting it in one category applies
+ * everywhere. Members use their profile photo as the single source;
+ * custom nominees share the photo across categories of the award.
+ */
+async function propagateNomineePhoto(
+  awardId: string,
+  nominee: { userId: string | null; identityKey: string },
+  photoUrl: string | null,
+) {
+  if (nominee.userId) {
+    await prisma.user.update({ where: { id: nominee.userId }, data: { photoUrl } });
+    await prisma.nominee.updateMany({
+      where: { userId: nominee.userId },
+      data: { photoUrl: null },
+    });
+  } else {
+    await prisma.nominee.updateMany({
+      where: { identityKey: nominee.identityKey, category: { awardId } },
+      data: { photoUrl },
+    });
+  }
+}
+
 // Nominations
 awardsRouter.post(
   "/:id/categories/:categoryId/nominees",
@@ -496,17 +520,30 @@ awardsRouter.post(
         });
         if (!member) throw new HttpError(400, "Só é possível indicar membros do grupo.");
       }
+      const identityKey = nomineeIdentityKey(data.userId ?? null, data.customName ?? null);
+      let photoUrl = data.photoUrl ?? null;
+      if (!photoUrl && !data.userId) {
+        // custom nominee already photographed in another category: reuse it
+        const existing = await prisma.nominee.findFirst({
+          where: { identityKey, category: { awardId: award.id }, photoUrl: { not: null } },
+          select: { photoUrl: true },
+        });
+        photoUrl = existing?.photoUrl ?? null;
+      }
       const nominee = await prisma.nominee.create({
         data: {
           categoryId: category.id,
           userId: data.userId ?? null,
           customName: data.customName ?? null,
-          photoUrl: data.photoUrl ?? null,
-          identityKey: nomineeIdentityKey(data.userId ?? null, data.customName ?? null),
+          photoUrl,
+          identityKey,
           nominatedById: req.userId as string,
           approved: isAdmin(role),
         },
       });
+      if (data.photoUrl && (!data.userId || isAdmin(role) || data.userId === req.userId)) {
+        await propagateNomineePhoto(award.id, nominee, data.photoUrl);
+      }
       res.status(201).json({ nominee });
     } catch (error) {
       if ((error as { code?: string }).code === "P2002") {
@@ -536,13 +573,15 @@ awardsRouter.patch("/:id/nominees/:nomineeId", requireAuth, async (req: AuthedRe
       res.json({ ok: true, rejected: true });
       return;
     }
-    await prisma.nominee.update({
-      where: { id: nominee.id },
-      data: {
-        ...(data.approved !== undefined ? { approved: data.approved } : {}),
-        ...(data.photoUrl !== undefined ? { photoUrl: data.photoUrl || null } : {}),
-      },
-    });
+    if (data.approved !== undefined) {
+      await prisma.nominee.update({
+        where: { id: nominee.id },
+        data: { approved: data.approved },
+      });
+    }
+    if (data.photoUrl !== undefined) {
+      await propagateNomineePhoto(award.id, nominee, data.photoUrl || null);
+    }
     res.json({ ok: true });
   } catch (error) {
     handleError(res, error);

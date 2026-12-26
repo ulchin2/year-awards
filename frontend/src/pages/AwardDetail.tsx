@@ -659,7 +659,7 @@ function CategoryCard({
               {isAdmin && editingNomineeId === nominee.id ? (
                 <div className="mt-3 space-y-3 rounded-2xl border border-white/10 bg-black/30 p-3">
                   <ImageUpload
-                    label={`Foto de ${nominee.displayName ?? "indicado"}`}
+                    label={`Foto de ${nominee.displayName ?? "indicado"} (vale pra todas as categorias)`}
                     value={nomineePhoto}
                     onChange={setNomineePhoto}
                   />
@@ -672,7 +672,7 @@ function CategoryCard({
                             patch(`/api/awards/${awardId}/nominees/${nominee.id}`, {
                               photoUrl: nomineePhoto,
                             }),
-                          "Foto do indicado atualizada.",
+                          "Foto atualizada em todas as categorias.",
                         ).then(() => setEditingNomineeId(null))
                       }
                     >
