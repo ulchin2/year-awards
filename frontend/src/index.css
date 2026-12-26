@@ -1,0 +1,45 @@
+@import "tailwindcss";
+
+@theme {
+  --color-night: #0b0b10;
+  --color-stage: #14141c;
+  --color-stage-2: #1c1c28;
+  --color-gold: #d4af37;
+  --color-gold-soft: #f0d98c;
+  --color-cream: #f5efe0;
+}
+
+body {
+  background:
+    radial-gradient(1200px 500px at 50% -10%, rgba(212, 175, 55, 0.16), transparent 60%),
+    var(--color-night);
+  color: var(--color-cream);
+  font-family: Georgia, "Times New Roman", serif;
+}
+
+.font-display {
+  font-family: Georgia, "Times New Roman", serif;
+  letter-spacing: 0.02em;
+}
+
+.gold-text {
+  background: linear-gradient(180deg, #f6e27a, #d4af37 55%, #9a7b24);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.gold-border {
+  border: 1px solid rgba(212, 175, 55, 0.45);
+}
+
+@keyframes reveal-up {
+  from { opacity: 0; transform: translateY(24px) scale(0.97); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+.reveal-up { animation: reveal-up 0.7s ease both; }
+
+@keyframes shimmer {
+  from { background-position: -200% 0; }
+  to { background-position: 200% 0; }
+}
