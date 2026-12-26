@@ -487,7 +487,7 @@ function CategoryCard({
           ...(customName.trim() ? { customName: customName.trim() } : { userId: memberId }),
           ...(photoUrl.trim() ? { photoUrl: photoUrl.trim() } : {}),
         }),
-      isAdmin ? "Indicação registrada." : "Indicação enviada. Aguardando aprovação do administrador.",
+      "Indicação registrada.",
     );
     setMemberId("");
     setCustomName("");
@@ -591,7 +591,6 @@ function CategoryCard({
                   <p className="truncate font-bold">{nominee.displayName}</p>
                   <p className="text-xs text-white/55">
                     indicado por {nominee.nominatedBy.name}
-                    {nominee.approved ? "" : " · aguardando aprovação"}
                   </p>
                 </div>
               </div>
@@ -629,31 +628,19 @@ function CategoryCard({
                     Editar foto
                   </GhostButton>
                 ) : null}
-                {isAdmin && !nominee.approved ? (
-                  <>
-                    <GhostButton
-                      disabled={busy}
-                      onClick={() =>
-                        void act(
-                          () => patch(`/api/awards/${awardId}/nominees/${nominee.id}`, { approved: true }),
-                          "Indicação aprovada.",
-                        )
-                      }
-                    >
-                      Aprovar
-                    </GhostButton>
-                    <GhostButton
-                      disabled={busy}
-                      onClick={() =>
-                        void act(
-                          () => patch(`/api/awards/${awardId}/nominees/${nominee.id}`, { approved: false }),
-                          "Indicação rejeitada.",
-                        )
-                      }
-                    >
-                      Rejeitar
-                    </GhostButton>
-                  </>
+                {isAdmin ? (
+                  <GhostButton
+                    disabled={busy}
+                    onClick={() => {
+                      if (!window.confirm(`Remover a indicação de ${nominee.displayName ?? "indicado"}?`)) return;
+                      void act(
+                        () => patch(`/api/awards/${awardId}/nominees/${nominee.id}`, { approved: false }),
+                        "Indicação removida.",
+                      );
+                    }}
+                  >
+                    Remover
+                  </GhostButton>
                 ) : null}
               </div>
               {isAdmin && editingNomineeId === nominee.id ? (

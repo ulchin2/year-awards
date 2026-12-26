@@ -554,7 +554,8 @@ awardsRouter.post(
           photoUrl,
           identityKey,
           nominatedById: req.userId as string,
-          approved: isAdmin(role),
+          // anyone can nominate, no approval queue
+          approved: true,
         },
       });
       if (data.photoUrl && (!data.userId || isAdmin(role) || data.userId === req.userId)) {

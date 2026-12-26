@@ -70,7 +70,7 @@ plano pago antes de guardar dados que importam.
   foto e limite)/exclui, abre/fecha indicações, limite de indicados
 - Indicações: membros do grupo, nomes personalizados se o admin habilitar,
   foto opcional do indicado por upload ou URL (sem foto, usa a do perfil),
-  sem duplicar, aprovação/rejeição pelo admin
+  sem duplicar, sem fila de aprovação (qualquer membro indica)
 - Votação: aberta por padrão, um voto por categoria (constraint no banco),
   troca de voto enquanto aberta, admin encerra manualmente ou define um
   prazo (na criação ou no painel) e ela fecha sozinha, progresso de participação
