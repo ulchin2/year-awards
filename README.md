@@ -75,7 +75,9 @@ plano pago antes de guardar dados que importam.
   aberta, admin abre/encerra, progresso de participação
 - Resultados: vencedor, votos e percentual, 2º/3º colocados, empates sinalizados;
   ocultos até encerrar se a configuração estiver ligada
-- Cerimônia: revelação categoria a categoria com cards e confete
+- Cerimônia: palco para projetor em tela cheia, uma categoria por vez,
+  indicados em suspense, envelope animado, foto grande do vencedor,
+  confete e fanfarra; espaço/clique avança (compatível com passador)
 - Dashboard: minhas premiações, votações abertas, pendências do admin,
   premiações públicas
 
