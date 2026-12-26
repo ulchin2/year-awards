@@ -69,7 +69,7 @@ export function AwardDetailPage() {
       <header className="text-center">
         <p className="text-xs uppercase tracking-[0.4em] text-[#d4af37]">
           {award.year} · {award.isPublic ? "pública" : "privada"}
-          {votingOpen ? " · votação aberta" : ""}
+          {isMember ? (votingOpen ? " · votação aberta" : " · votação fechada") : ""}
         </p>
         <h1 className="gold-text mt-2 text-5xl font-bold">{award.name}</h1>
         {award.description ? <p className="mx-auto mt-3 max-w-xl text-white/70">{award.description}</p> : null}
@@ -550,7 +550,7 @@ function CategoryCard({
                     {category.iVoted ? "Votar neste" : "Votar"}
                   </GoldButton>
                 ) : null}
-                {isMember ? (
+                {isMember && category.status === "OPEN" && !votingOpen ? (
                   <GhostButton
                     disabled={busy || nominee.supportedByMe}
                     onClick={() =>
@@ -594,6 +594,15 @@ function CategoryCard({
           ))}
         </ul>
       )}
+
+      {isMember && category.approved && !votingOpen && category.nominees.length > 0 ? (
+        <p className="mt-4 rounded-xl border border-[#d4af37]/30 bg-[#2a2410]/50 px-4 py-3 text-sm text-[#f0d98c]">
+          A votação ainda não foi aberta, por isso não há botão de votar aqui.
+          {isAdmin
+            ? " Abra em \u201cPainel do administrador\u201d, no topo desta página."
+            : " O administrador abre quando as indicações terminarem."}
+        </p>
+      ) : null}
 
       {isMember && category.approved && category.status === "OPEN" ? (
         <form onSubmit={nominate} className="mt-4 flex flex-col gap-2">
