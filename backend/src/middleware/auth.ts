@@ -10,7 +10,12 @@ export interface AuthedRequest extends Request {
 export const COOKIE_NAME = "year_awards_session";
 
 export function jwtSecret(): string {
-  return process.env.JWT_SECRET ?? "dev-secret-change-me";
+  const secret = process.env.JWT_SECRET;
+  if (secret) return secret;
+  if (process.env.NODE_ENV === "production") {
+    throw new Error("JWT_SECRET is required in production");
+  }
+  return "dev-secret-change-me";
 }
 
 export function setSessionCookie(res: Response, userId: string): void {
@@ -25,7 +30,12 @@ export function setSessionCookie(res: Response, userId: string): void {
 }
 
 export function clearSessionCookie(res: Response): void {
-  res.clearCookie(COOKIE_NAME, { path: "/" });
+  res.clearCookie(COOKIE_NAME, {
+    httpOnly: true,
+    sameSite: "lax",
+    secure: process.env.NODE_ENV === "production",
+    path: "/",
+  });
 }
 
 export function optionalAuth(req: AuthedRequest, _res: Response, next: NextFunction): void {
