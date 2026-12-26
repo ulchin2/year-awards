@@ -185,8 +185,29 @@ export function AwardDetailPage() {
                   <p className="text-sm text-white/60">
                     {member.role === "ADMIN" ? "Administrador" : "Participante"}
                     {member.id === user?.id ? " · você" : ""}
+                    {member.canCreateCategories && member.role !== "ADMIN"
+                      ? " · pode criar categorias"
+                      : ""}
                   </p>
                 </div>
+                {isAdmin && member.role !== "ADMIN" ? (
+                  <GhostButton
+                    disabled={busy}
+                    onClick={() =>
+                      void act(
+                        () =>
+                          patch(`/api/awards/${award.id}/members/${member.id}`, {
+                            canCreateCategories: !member.canCreateCategories,
+                          }),
+                        member.canCreateCategories
+                          ? "Permissão de criar categorias retirada."
+                          : "Permissão de criar categorias concedida.",
+                      )
+                    }
+                  >
+                    Criar categorias: {member.canCreateCategories ? "sim" : "não"}
+                  </GhostButton>
+                ) : null}
                 {isAdmin && member.id !== award.creatorId ? (
                   <GhostButton
                     disabled={busy}
@@ -209,7 +230,16 @@ export function AwardDetailPage() {
       <section className="mt-10">
         <h2 className="text-2xl font-bold">Categorias</h2>
         {isMember ? (
-          <SuggestCategory awardId={award.id} isAdmin={isAdmin} busy={busy} act={act} />
+          <SuggestCategory
+            awardId={award.id}
+            canCreateDirectly={
+              isAdmin ||
+              (award.settings?.allCanCreateCategories ?? false) ||
+              (members.find((m) => m.id === user?.id)?.canCreateCategories ?? false)
+            }
+            busy={busy}
+            act={act}
+          />
         ) : null}
         {categories.length === 0 ? (
           <div className="mt-4">
@@ -320,6 +350,19 @@ function AdminPanel({
           </GhostButton>
           <GhostButton
             disabled={busy}
+            onClick={() =>
+              toggle(
+                { allCanCreateCategories: !(settings?.allCanCreateCategories ?? false) },
+                settings?.allCanCreateCategories
+                  ? "Agora só quem você autorizar cria categorias direto."
+                  : "Todos podem criar categorias direto.",
+              )
+            }
+          >
+            Todos podem criar categorias: {settings?.allCanCreateCategories ? "sim" : "não"}
+          </GhostButton>
+          <GhostButton
+            disabled={busy}
             onClick={() => toggle({ isPublic: !isPublic }, "Visibilidade atualizada.")}
           >
             Premiação pública: {isPublic ? "sim" : "não"}
@@ -361,12 +404,12 @@ function AdminPanel({
 
 function SuggestCategory({
   awardId,
-  isAdmin,
+  canCreateDirectly,
   busy,
   act,
 }: {
   awardId: string;
-  isAdmin: boolean;
+  canCreateDirectly: boolean;
   busy: boolean;
   act: Act;
 }) {
@@ -386,7 +429,7 @@ function SuggestCategory({
           imageUrl: imageUrl.trim() || undefined,
           nomineeLimit: limit,
         }),
-      isAdmin ? "Categoria criada." : "Categoria sugerida. Aguardando aprovação do administrador.",
+      canCreateDirectly ? "Categoria criada." : "Categoria sugerida. Aguardando aprovação do administrador.",
     );
     setName("");
     setDescription("");
@@ -398,7 +441,7 @@ function SuggestCategory({
     return (
       <div className="mt-4">
         <GhostButton onClick={() => setOpen(true)}>
-          {isAdmin ? "Nova categoria" : "Sugerir categoria"}
+          {canCreateDirectly ? "Nova categoria" : "Sugerir categoria"}
         </GhostButton>
       </div>
     );
@@ -412,7 +455,7 @@ function SuggestCategory({
           <ImageUpload label="Foto da categoria (opcional)" value={imageUrl} onChange={setImageUrl} maxDimension={1200} />
           <Field label="Limite de indicados" type="number" min={2} max={20} value={limit} onChange={(e) => setLimit(Number(e.target.value))} />
           <div className="flex gap-2">
-            <GoldButton type="submit" disabled={busy}>{isAdmin ? "Criar" : "Enviar sugestão"}</GoldButton>
+            <GoldButton type="submit" disabled={busy}>{canCreateDirectly ? "Criar" : "Enviar sugestão"}</GoldButton>
             <GhostButton type="button" onClick={() => setOpen(false)}>Cancelar</GhostButton>
           </div>
         </div>

@@ -29,6 +29,7 @@ export interface Member {
   photoUrl: string | null;
   role: string;
   memberId: string;
+  canCreateCategories: boolean;
 }
 
 export interface Nominee {
@@ -75,6 +76,7 @@ export interface AwardDetail {
       votingOpen: boolean;
       votingClosesAt: string | null;
       resultsReleased: boolean;
+      allCanCreateCategories: boolean;
     } | null;
   };
   members: Member[];

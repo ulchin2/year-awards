@@ -75,6 +75,7 @@ const settingsSchema = z.object({
   votingOpen: z.boolean().optional(),
   votingClosesAt: z.string().datetime().nullable().optional(),
   resultsReleased: z.boolean().optional(),
+  allCanCreateCategories: z.boolean().optional(),
   isPublic: z.boolean().optional(),
 });
 
@@ -269,10 +270,16 @@ awardsRouter.get("/:id", optionalAuth, async (req: AuthedRequest, res) => {
               votingOpen: effectiveVotingOpen(award.settings),
               votingClosesAt: award.settings.votingClosesAt?.toISOString() ?? null,
               resultsReleased: award.settings.resultsReleased,
+              allCanCreateCategories: award.settings.allCanCreateCategories,
             }
           : null,
       },
-      members: members.map((m) => ({ ...m.user, role: m.role, memberId: m.id })),
+      members: members.map((m) => ({
+        ...m.user,
+        role: m.role,
+        memberId: m.id,
+        canCreateCategories: m.canCreateCategories,
+      })),
       categories: categories.map((category) => {
         const votedIds = new Set(category.votes.map((v) => v.voterId));
         return {
@@ -332,6 +339,9 @@ awardsRouter.patch("/:id/settings", requireAuth, async (req: AuthedRequest, res)
         ...(data.resultsReleased !== undefined
           ? { resultsReleased: data.resultsReleased }
           : {}),
+        ...(data.allCanCreateCategories !== undefined
+          ? { allCanCreateCategories: data.allCanCreateCategories }
+          : {}),
         ...(data.votingClosesAt !== undefined
           ? { votingClosesAt: data.votingClosesAt ? new Date(data.votingClosesAt) : null }
           : {}),
@@ -343,6 +353,7 @@ awardsRouter.patch("/:id/settings", requireAuth, async (req: AuthedRequest, res)
         votingOpen: data.votingOpen ?? true,
         votingClosesAt: data.votingClosesAt ? new Date(data.votingClosesAt) : null,
         resultsReleased: data.resultsReleased ?? false,
+        allCanCreateCategories: data.allCanCreateCategories ?? false,
       },
     });
     res.json({ settings });
@@ -413,11 +424,34 @@ awardsRouter.delete("/:id/members/:userId", requireAuth, async (req: AuthedReque
   }
 });
 
+awardsRouter.patch("/:id/members/:userId", requireAuth, async (req: AuthedRequest, res) => {
+  try {
+    const { award } = await requireAdmin(req.params.id, req.userId);
+    const data = z.object({ canCreateCategories: z.boolean() }).parse(req.body);
+    const member = await prisma.awardMember.updateMany({
+      where: { awardId: award.id, userId: req.params.userId },
+      data: { canCreateCategories: data.canCreateCategories },
+    });
+    if (member.count === 0) throw new HttpError(404, "Participante não encontrado.");
+    res.json({ ok: true });
+  } catch (error) {
+    handleError(res, error);
+  }
+});
+
 // Categories
 awardsRouter.post("/:id/categories", requireAuth, async (req: AuthedRequest, res) => {
   try {
     const { award, role } = await requireMember(req.params.id, req.userId);
     const data = categorySchema.parse(req.body);
+    const member = await prisma.awardMember.findUnique({
+      where: { awardId_userId: { awardId: award.id, userId: req.userId as string } },
+      select: { canCreateCategories: true },
+    });
+    const canCreateDirectly =
+      isAdmin(role) ||
+      (award.settings?.allCanCreateCategories ?? false) ||
+      (member?.canCreateCategories ?? false);
     const category = await prisma.category.create({
       data: {
         awardId: award.id,
@@ -425,7 +459,7 @@ awardsRouter.post("/:id/categories", requireAuth, async (req: AuthedRequest, res
         description: data.description || null,
         imageUrl: data.imageUrl || null,
         nomineeLimit: data.nomineeLimit,
-        approved: isAdmin(role),
+        approved: canCreateDirectly,
         createdById: req.userId as string,
       },
     });

@@ -53,6 +53,7 @@ model AwardMember {
   awardId   String
   userId    String
   role      String   @default("PARTICIPANT")
+  canCreateCategories Boolean @default(false)
   createdAt DateTime @default(now())
   award     Award    @relation(fields: [awardId], references: [id], onDelete: Cascade)
   user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
@@ -138,5 +139,6 @@ model AwardSettings {
   votingOpen            Boolean   @default(true)
   votingClosesAt        DateTime?
   resultsReleased       Boolean   @default(false)
+  allCanCreateCategories Boolean  @default(false)
   award                 Award   @relation(fields: [awardId], references: [id], onDelete: Cascade)
 }
