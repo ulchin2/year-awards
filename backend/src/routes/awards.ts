@@ -1,5 +1,5 @@
 import { Router } from "express";
-import { randomBytes } from "node:crypto";
+import { randomInt } from "node:crypto";
 import { z } from "zod";
 import { prisma } from "../prisma.js";
 import { HttpError, handleError } from "../http.js";
@@ -9,6 +9,8 @@ import {
   requireAuth,
   type AuthedRequest,
 } from "../middleware/auth.js";
+import { joinLimiter } from "../middleware/rateLimit.js";
+import { httpsUrl } from "../validation.js";
 import {
   canViewAward,
   computeResults,
@@ -19,8 +21,12 @@ import {
 
 export const awardsRouter = Router();
 
-function code(length = 8): string {
-  return randomBytes(length).toString("base64url").slice(0, length).toUpperCase();
+// 32 unambiguous characters (no 0/O, 1/I): a 10-char invite code carries
+// 50 bits of entropy while staying easy to type from a phone screen.
+const CODE_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+
+function code(length = 10): string {
+  return Array.from({ length }, () => CODE_ALPHABET[randomInt(CODE_ALPHABET.length)]).join("");
 }
 
 async function getAwardOr404(id: string) {
@@ -56,7 +62,7 @@ async function requireAdmin(awardId: string, userId: string | undefined) {
 const awardSchema = z.object({
   name: z.string().trim().min(1, "Informe o nome da premiação."),
   description: z.string().trim().max(500).optional(),
-  imageUrl: z.string().trim().url().optional(),
+  imageUrl: httpsUrl.optional(),
   year: z.number().int().min(2000).max(2100),
   isPublic: z.boolean().default(false),
 });
@@ -71,7 +77,7 @@ const settingsSchema = z.object({
 const categorySchema = z.object({
   name: z.string().trim().min(1, "Informe o nome da categoria."),
   description: z.string().trim().max(500).optional(),
-  imageUrl: z.string().trim().url().optional(),
+  imageUrl: httpsUrl.optional(),
   nomineeLimit: z.number().int().min(2).max(20).default(5),
 });
 
@@ -165,15 +171,13 @@ awardsRouter.post("/", requireAuth, async (req: AuthedRequest, res) => {
   }
 });
 
-awardsRouter.post("/join", requireAuth, async (req: AuthedRequest, res) => {
+awardsRouter.post("/join", requireAuth, joinLimiter, async (req: AuthedRequest, res) => {
   try {
-    const { code: invite } = z.object({ code: z.string().trim().min(1) }).parse(req.body);
+    const { code: rawInvite } = z.object({ code: z.string().trim().min(1) }).parse(req.body);
+    const invite = rawInvite.toUpperCase();
     const award = await prisma.award.findFirst({
       where: {
-        OR: [
-          { inviteCode: invite.toUpperCase() },
-          { invitations: { some: { token: invite } } },
-        ],
+        OR: [{ inviteCode: invite }, { invitations: { some: { token: invite } } }],
       },
       include: { invitations: { where: { token: invite } } },
     });
@@ -335,7 +339,7 @@ awardsRouter.post("/:id/invitations", requireAuth, async (req: AuthedRequest, re
     const invitation = await prisma.invitation.create({
       data: {
         awardId: award.id,
-        token: code(12),
+        token: code(16),
         expiresAt: data.expiresInDays
           ? new Date(Date.now() + data.expiresInDays * 24 * 60 * 60 * 1000)
           : null,
@@ -343,6 +347,28 @@ awardsRouter.post("/:id/invitations", requireAuth, async (req: AuthedRequest, re
       },
     });
     res.status(201).json({ invitation });
+  } catch (error) {
+    handleError(res, error);
+  }
+});
+
+// Rotating the code revokes every invite link shared so far.
+awardsRouter.post("/:id/invite-code/rotate", requireAuth, async (req: AuthedRequest, res) => {
+  try {
+    const { award } = await requireAdmin(req.params.id, req.userId);
+    for (let attempt = 0; attempt < 5; attempt += 1) {
+      try {
+        const updated = await prisma.award.update({
+          where: { id: award.id },
+          data: { inviteCode: code() },
+          select: { inviteCode: true },
+        });
+        res.json({ inviteCode: updated.inviteCode });
+        return;
+      } catch (error) {
+        if ((error as { code?: string }).code !== "P2002" || attempt === 4) throw error;
+      }
+    }
   } catch (error) {
     handleError(res, error);
   }

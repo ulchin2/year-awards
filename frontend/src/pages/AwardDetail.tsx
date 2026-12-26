@@ -134,6 +134,26 @@ export function AwardDetailPage() {
                   Criar convite temporário
                 </GhostButton>
               ) : null}
+              {isAdmin ? (
+                <GhostButton
+                  disabled={busy}
+                  onClick={() => {
+                    if (
+                      !window.confirm(
+                        "Trocar o código de convite? Os links já compartilhados param de funcionar.",
+                      )
+                    ) {
+                      return;
+                    }
+                    void act(
+                      () => post(`/api/awards/${award.id}/invite-code/rotate`, {}),
+                      "Código de convite trocado. Compartilhe o novo link.",
+                    );
+                  }}
+                >
+                  Trocar código de convite
+                </GhostButton>
+              ) : null}
             </div>
           </Card>
         </section>
