@@ -3,6 +3,7 @@ import { useNavigate } from "react-router-dom";
 import { patch, type User } from "../lib/api";
 import { useAuth } from "../lib/auth";
 import { Avatar, Card, ErrorNote, Field, GhostButton, GoldButton } from "../components/ui";
+import { ImageUpload } from "../components/ImageUpload";
 
 export function ProfilePage() {
   const { user, refresh, logout } = useAuth();
@@ -65,7 +66,7 @@ export function ProfilePage() {
           <form onSubmit={submit} className="mt-6 space-y-4">
             <Field label="Nome" required value={name} onChange={(e) => setName(e.target.value)} />
             <Field label="Apelido" value={nickname} onChange={(e) => setNickname(e.target.value)} />
-            <Field label="URL da foto" type="url" placeholder="https://…" value={photoUrl} onChange={(e) => setPhotoUrl(e.target.value)} />
+            <ImageUpload label="Foto do perfil" value={photoUrl} onChange={setPhotoUrl} />
             <ErrorNote message={error} />
             {notice ? <p className="text-sm text-[#f0d98c]">{notice}</p> : null}
             <GoldButton type="submit" disabled={busy} className="w-full">Salvar perfil</GoldButton>

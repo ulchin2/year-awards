@@ -3,6 +3,7 @@ import { Link, useNavigate } from "react-router-dom";
 import { api, post, type AwardSummary } from "../lib/api";
 import { useAuth } from "../lib/auth";
 import { Card, Empty, ErrorNote, Field, GhostButton, GoldButton, Loading } from "../components/ui";
+import { ImageUpload } from "../components/ImageUpload";
 
 function AwardCard({ award }: { award: AwardSummary }) {
   return (
@@ -43,6 +44,7 @@ export function DashboardPage() {
   const [description, setDescription] = useState("");
   const [year, setYear] = useState(new Date().getFullYear());
   const [isPublic, setIsPublic] = useState(false);
+  const [imageUrl, setImageUrl] = useState("");
   const [joinCode, setJoinCode] = useState("");
   const [busy, setBusy] = useState(false);
 
@@ -67,6 +69,7 @@ export function DashboardPage() {
       const data = await post<{ award: { id: string } }>("/api/awards", {
         name,
         description: description || undefined,
+        imageUrl: imageUrl || undefined,
         year,
         isPublic,
       });
@@ -119,6 +122,7 @@ export function DashboardPage() {
                 <Field label="Nome" required placeholder="Ex.: Prêmio do Grupo 2026" value={name} onChange={(e) => setName(e.target.value)} />
                 <Field label="Descrição (opcional)" value={description} onChange={(e) => setDescription(e.target.value)} />
                 <Field label="Ano" type="number" required value={year} onChange={(e) => setYear(Number(e.target.value))} />
+                <ImageUpload label="Foto da premiação (opcional)" value={imageUrl} onChange={setImageUrl} maxDimension={1200} />
                 <label className="flex items-center gap-2 text-sm">
                   <input type="checkbox" checked={isPublic} onChange={(e) => setIsPublic(e.target.checked)} />
                   Premiação pública (visitantes podem ver)
