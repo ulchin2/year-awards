@@ -70,6 +70,9 @@ export function AwardDetailPage() {
         <p className="text-xs uppercase tracking-[0.4em] text-[#d4af37]">
           {award.year} · {award.isPublic ? "pública" : "privada"}
           {isMember ? (votingOpen ? " · votação aberta" : " · votação fechada") : ""}
+          {award.settings?.votingClosesAt
+            ? ` · até ${new Date(award.settings.votingClosesAt).toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" })}`
+            : ""}
         </p>
         <h1 className="gold-text mt-2 text-5xl font-bold">{award.name}</h1>
         {award.description ? <p className="mx-auto mt-3 max-w-xl text-white/70">{award.description}</p> : null}
@@ -253,8 +256,18 @@ function AdminPanel({
   busy: boolean;
   act: Act;
 }) {
-  const votingOpen = settings?.votingOpen ?? false;
-  function toggle(body: Record<string, boolean>, success: string) {
+  const votingOpen = settings?.votingOpen ?? true;
+  const [deadline, setDeadline] = useState("");
+  useEffect(() => {
+    if (settings?.votingClosesAt) {
+      const date = new Date(settings.votingClosesAt);
+      const local = new Date(date.getTime() - date.getTimezoneOffset() * 60000);
+      setDeadline(local.toISOString().slice(0, 16));
+    } else {
+      setDeadline("");
+    }
+  }, [settings?.votingClosesAt]);
+  function toggle(body: Record<string, boolean | string | null>, success: string) {
     void act(() => patch(`/api/awards/${awardId}/settings`, body), success);
   }
   return (
@@ -265,7 +278,7 @@ function AdminPanel({
           <GoldButton
             disabled={busy}
             onClick={() =>
-              toggle({ votingOpen: !votingOpen }, votingOpen ? "Votação encerrada." : "Votação aberta. Que comecem os votos.")
+              toggle(votingOpen ? { votingOpen: false } : { votingOpen: true, votingClosesAt: null }, votingOpen ? "Votação encerrada." : "Votação aberta. Que comecem os votos.")
             }
           >
             {votingOpen ? "Encerrar votação" : "Abrir votação"}
@@ -298,6 +311,35 @@ function AdminPanel({
           >
             Premiação pública: {isPublic ? "sim" : "não"}
           </GhostButton>
+        </div>
+        <div className="mt-4 flex flex-wrap items-end gap-2">
+          <div className="min-w-56 flex-1">
+            <Field
+              label="Votação aberta até (opcional)"
+              type="datetime-local"
+              value={deadline}
+              onChange={(e) => setDeadline(e.target.value)}
+            />
+          </div>
+          <GhostButton
+            disabled={busy || !deadline}
+            onClick={() =>
+              toggle(
+                { votingOpen: true, votingClosesAt: new Date(deadline).toISOString() },
+                "Prazo de votação definido.",
+              )
+            }
+          >
+            Definir prazo
+          </GhostButton>
+          {settings?.votingClosesAt ? (
+            <GhostButton
+              disabled={busy}
+              onClick={() => toggle({ votingClosesAt: null }, "Prazo removido. A votação fica aberta até você encerrar.")}
+            >
+              Sem prazo
+            </GhostButton>
+          ) : null}
         </div>
       </Card>
     </section>
@@ -583,7 +625,7 @@ function CategoryCard({
 
       {isMember && category.approved && !votingOpen && category.nominees.length > 0 ? (
         <p className="mt-4 rounded-xl border border-[#d4af37]/30 bg-[#2a2410]/50 px-4 py-3 text-sm text-[#f0d98c]">
-          A votação ainda não foi aberta, por isso não há botão de votar aqui.
+          A votação está fechada, por isso não há botão de votar aqui.
           {isAdmin
             ? " Abra em \u201cPainel do administrador\u201d, no topo desta página."
             : " O administrador abre quando as indicações terminarem."}

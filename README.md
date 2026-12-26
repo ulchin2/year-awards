@@ -71,8 +71,9 @@ plano pago antes de guardar dados que importam.
 - Indicações: membros do grupo, nomes personalizados se o admin habilitar,
   foto opcional do indicado por upload ou URL (sem foto, usa a do perfil),
   sem duplicar, aprovação/rejeição pelo admin
-- Votação: um voto por categoria (constraint no banco), troca de voto enquanto
-  aberta, admin abre/encerra, progresso de participação
+- Votação: aberta por padrão, um voto por categoria (constraint no banco),
+  troca de voto enquanto aberta, admin encerra manualmente ou define um
+  prazo (na criação ou no painel) e ela fecha sozinha, progresso de participação
 - Resultados: vencedor, votos e percentual, 2º/3º colocados, empates sinalizados;
   ocultos até encerrar se a configuração estiver ligada
 - Cerimônia: palco para projetor em tela cheia, uma categoria por vez,

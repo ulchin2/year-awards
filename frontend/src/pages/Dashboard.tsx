@@ -45,6 +45,7 @@ export function DashboardPage() {
   const [year, setYear] = useState(new Date().getFullYear());
   const [isPublic, setIsPublic] = useState(false);
   const [imageUrl, setImageUrl] = useState("");
+  const [votingClosesAt, setVotingClosesAt] = useState("");
   const [joinCode, setJoinCode] = useState("");
   const [busy, setBusy] = useState(false);
 
@@ -70,6 +71,7 @@ export function DashboardPage() {
         name,
         description: description || undefined,
         imageUrl: imageUrl || undefined,
+        votingClosesAt: votingClosesAt ? new Date(votingClosesAt).toISOString() : undefined,
         year,
         isPublic,
       });
@@ -123,6 +125,8 @@ export function DashboardPage() {
                 <Field label="Descrição (opcional)" value={description} onChange={(e) => setDescription(e.target.value)} />
                 <Field label="Ano" type="number" required value={year} onChange={(e) => setYear(Number(e.target.value))} />
                 <ImageUpload label="Foto da premiação (opcional)" value={imageUrl} onChange={setImageUrl} maxDimension={1200} />
+                <Field label="Votação aberta até (opcional)" type="datetime-local" value={votingClosesAt} onChange={(e) => setVotingClosesAt(e.target.value)} />
+                <p className="-mt-1 text-sm text-white/55">A votação já nasce aberta. Sem prazo, você encerra manualmente quando quiser.</p>
                 <label className="flex items-center gap-2 text-sm">
                   <input type="checkbox" checked={isPublic} onChange={(e) => setIsPublic(e.target.checked)} />
                   Premiação pública (visitantes podem ver)

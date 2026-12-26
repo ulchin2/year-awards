@@ -13,6 +13,7 @@ import { joinLimiter } from "../middleware/rateLimit.js";
 import { imageUrl } from "../validation.js";
 import {
   canViewAward,
+  effectiveVotingOpen,
   computeResults,
   isAdmin,
   nomineeIdentityKey,
@@ -65,12 +66,14 @@ const awardSchema = z.object({
   imageUrl: imageUrl.optional(),
   year: z.number().int().min(2000).max(2100),
   isPublic: z.boolean().default(false),
+  votingClosesAt: z.string().datetime().optional(),
 });
 
 const settingsSchema = z.object({
   hideResultsUntilClose: z.boolean().optional(),
   allowCustomNominees: z.boolean().optional(),
   votingOpen: z.boolean().optional(),
+  votingClosesAt: z.string().datetime().nullable().optional(),
   isPublic: z.boolean().optional(),
 });
 
@@ -138,7 +141,7 @@ awardsRouter.get("/", optionalAuth, async (req: AuthedRequest, res) => {
           inviteCode: role ? award.inviteCode : null,
           memberCount: award._count.members,
           categoryCount: award._count.categories,
-          votingOpen: award.settings?.votingOpen ?? false,
+          votingOpen: effectiveVotingOpen(award.settings),
           myRole: role,
           pendingCategories,
           pendingNominees,
@@ -164,7 +167,12 @@ awardsRouter.post("/", requireAuth, async (req: AuthedRequest, res) => {
         inviteCode: code(),
         creatorId: req.userId as string,
         members: { create: { userId: req.userId as string, role: "ADMIN" } },
-        settings: { create: {} },
+        settings: {
+          create: {
+            votingOpen: true,
+            votingClosesAt: data.votingClosesAt ? new Date(data.votingClosesAt) : null,
+          },
+        },
       },
       include: { settings: true },
     });
@@ -256,7 +264,8 @@ awardsRouter.get("/:id", optionalAuth, async (req: AuthedRequest, res) => {
           ? {
               hideResultsUntilClose: award.settings.hideResultsUntilClose,
               allowCustomNominees: award.settings.allowCustomNominees,
-              votingOpen: award.settings.votingOpen,
+              votingOpen: effectiveVotingOpen(award.settings),
+              votingClosesAt: award.settings.votingClosesAt?.toISOString() ?? null,
             }
           : null,
       },
@@ -310,12 +319,16 @@ awardsRouter.patch("/:id/settings", requireAuth, async (req: AuthedRequest, res)
           ? { allowCustomNominees: data.allowCustomNominees }
           : {}),
         ...(data.votingOpen !== undefined ? { votingOpen: data.votingOpen } : {}),
+        ...(data.votingClosesAt !== undefined
+          ? { votingClosesAt: data.votingClosesAt ? new Date(data.votingClosesAt) : null }
+          : {}),
       },
       create: {
         awardId: award.id,
         hideResultsUntilClose: data.hideResultsUntilClose ?? true,
         allowCustomNominees: data.allowCustomNominees ?? false,
-        votingOpen: data.votingOpen ?? false,
+        votingOpen: data.votingOpen ?? true,
+        votingClosesAt: data.votingClosesAt ? new Date(data.votingClosesAt) : null,
       },
     });
     res.json({ settings });
@@ -517,7 +530,9 @@ awardsRouter.post("/:id/categories/:categoryId/vote", requireAuth, async (req: A
   try {
     const { award } = await requireMember(req.params.id, req.userId);
     const { nomineeId } = z.object({ nomineeId: z.string().min(1) }).parse(req.body);
-    if (!award.settings?.votingOpen) throw new HttpError(400, "A votação está fechada.");
+    if (!effectiveVotingOpen(award.settings)) {
+      throw new HttpError(400, "A votação está fechada.");
+    }
     const category = await prisma.category.findFirst({
       where: { id: req.params.categoryId, awardId: award.id, approved: true },
     });
@@ -545,7 +560,7 @@ awardsRouter.get("/:id/results", optionalAuth, async (req: AuthedRequest, res) =
     const settings = award.settings;
     const visible = resultsVisible(
       settings?.hideResultsUntilClose ?? true,
-      settings?.votingOpen ?? false,
+      effectiveVotingOpen(settings),
       role,
     );
     const categories = await prisma.category.findMany({
@@ -564,7 +579,7 @@ awardsRouter.get("/:id/results", optionalAuth, async (req: AuthedRequest, res) =
     });
     res.json({
       visible,
-      votingOpen: settings?.votingOpen ?? false,
+      votingOpen: effectiveVotingOpen(settings),
       categories: categories.map((category) => {
         const ranked = visible
           ? computeResults(

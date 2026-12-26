@@ -46,3 +46,20 @@ test("hidden results stay hidden while voting is open, except for admin", () => 
   assert.equal(resultsVisible(true, false, "PARTICIPANT"), true);
   assert.equal(resultsVisible(false, true, "PARTICIPANT"), true);
 });
+
+import { effectiveVotingOpen } from "../src/domain/rules.js";
+
+test("voting is open by default and closes manually or by deadline", () => {
+  const now = new Date("2026-12-26T19:00:00Z");
+  assert.equal(effectiveVotingOpen(null, now), true);
+  assert.equal(effectiveVotingOpen({ votingOpen: true, votingClosesAt: null }, now), true);
+  assert.equal(effectiveVotingOpen({ votingOpen: false, votingClosesAt: null }, now), false);
+  assert.equal(
+    effectiveVotingOpen({ votingOpen: true, votingClosesAt: new Date("2026-12-26T20:00:00Z") }, now),
+    true,
+  );
+  assert.equal(
+    effectiveVotingOpen({ votingOpen: true, votingClosesAt: new Date("2026-12-26T18:00:00Z") }, now),
+    false,
+  );
+});

@@ -49,3 +49,19 @@ export function resultsVisible(
   if (!votingOpen) return true;
   return isAdmin(role);
 }
+
+export interface VotingSettings {
+  votingOpen: boolean;
+  votingClosesAt: Date | null;
+}
+
+/** Voting is open by default; it closes manually or when the deadline passes. */
+export function effectiveVotingOpen(
+  settings: VotingSettings | null | undefined,
+  now: Date = new Date(),
+): boolean {
+  if (!settings) return true;
+  if (!settings.votingOpen) return false;
+  if (settings.votingClosesAt && settings.votingClosesAt <= now) return false;
+  return true;
+}

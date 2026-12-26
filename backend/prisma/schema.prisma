@@ -135,6 +135,7 @@ model AwardSettings {
   awardId               String  @unique
   hideResultsUntilClose Boolean @default(true)
   allowCustomNominees   Boolean @default(false)
-  votingOpen            Boolean @default(false)
+  votingOpen            Boolean   @default(true)
+  votingClosesAt        DateTime?
   award                 Award   @relation(fields: [awardId], references: [id], onDelete: Cascade)
 }

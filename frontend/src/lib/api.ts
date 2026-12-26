@@ -71,6 +71,7 @@ export interface AwardDetail {
       hideResultsUntilClose: boolean;
       allowCustomNominees: boolean;
       votingOpen: boolean;
+      votingClosesAt: string | null;
     } | null;
   };
   members: Member[];
