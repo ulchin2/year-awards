@@ -96,6 +96,7 @@ export interface Results {
     id: string;
     name: string;
     description: string | null;
+    imageUrl: string | null;
     totalVotes: number;
     nominees: ResultNominee[];
   }[];

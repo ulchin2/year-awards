@@ -316,6 +316,7 @@ function SuggestCategory({
 }) {
   const [name, setName] = useState("");
   const [description, setDescription] = useState("");
+  const [imageUrl, setImageUrl] = useState("");
   const [limit, setLimit] = useState(5);
   const [open, setOpen] = useState(false);
 
@@ -326,12 +327,14 @@ function SuggestCategory({
         post(`/api/awards/${awardId}/categories`, {
           name,
           description: description || undefined,
+          imageUrl: imageUrl.trim() || undefined,
           nomineeLimit: limit,
         }),
       isAdmin ? "Categoria criada." : "Categoria sugerida. Aguardando aprovação do administrador.",
     );
     setName("");
     setDescription("");
+    setImageUrl("");
     setOpen(false);
   }
 
@@ -350,6 +353,7 @@ function SuggestCategory({
         <div className="space-y-3">
           <Field label="Nome da categoria" required placeholder="Ex.: Maior emocionado do ano 🥹" value={name} onChange={(e) => setName(e.target.value)} />
           <Field label="Descrição (opcional)" value={description} onChange={(e) => setDescription(e.target.value)} />
+          <Field label="URL da foto da categoria (opcional)" type="url" placeholder="https://…" value={imageUrl} onChange={(e) => setImageUrl(e.target.value)} />
           <Field label="Limite de indicados" type="number" min={2} max={20} value={limit} onChange={(e) => setLimit(Number(e.target.value))} />
           <div className="flex gap-2">
             <GoldButton type="submit" disabled={busy}>{isAdmin ? "Criar" : "Enviar sugestão"}</GoldButton>
@@ -406,6 +410,9 @@ function CategoryCard({
 
   return (
     <Card>
+      {category.imageUrl ? (
+        <img src={category.imageUrl} alt="" className="mb-4 h-40 w-full rounded-2xl object-cover" />
+      ) : null}
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <h3 className="text-2xl font-bold">{category.name}</h3>

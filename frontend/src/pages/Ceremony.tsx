@@ -77,6 +77,13 @@ export function CeremonyPage() {
               return (
                 <div key={category.id} className="reveal-up">
                   <Card>
+                    {category.imageUrl ? (
+                      <img
+                        src={category.imageUrl}
+                        alt=""
+                        className="mb-4 h-40 w-full rounded-2xl object-cover"
+                      />
+                    ) : null}
                     <p className="text-center text-xs uppercase tracking-[0.35em] text-[#d4af37]">
                       {category.name}
                     </p>

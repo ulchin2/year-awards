@@ -605,6 +605,7 @@ awardsRouter.get("/:id/results", optionalAuth, async (req: AuthedRequest, res) =
           id: category.id,
           name: category.name,
           description: category.description,
+          imageUrl: category.imageUrl,
           totalVotes: category._count.votes,
           nominees: category.nominees
             .map((n) => {
