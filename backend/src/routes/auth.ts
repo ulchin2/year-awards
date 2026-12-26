@@ -10,7 +10,7 @@ import {
   type AuthedRequest,
 } from "../middleware/auth.js";
 import { loginLimiter, registerLimiter } from "../middleware/rateLimit.js";
-import { httpsUrl } from "../validation.js";
+import { imageUrl } from "../validation.js";
 
 export const authRouter = Router();
 
@@ -33,7 +33,7 @@ const loginSchema = z.object({
 const profileSchema = z.object({
   name: z.string().trim().min(1).optional(),
   nickname: z.string().trim().max(40).nullable().optional(),
-  photoUrl: httpsUrl.nullable().optional(),
+  photoUrl: imageUrl.nullable().optional(),
 });
 
 function publicUser(user: {

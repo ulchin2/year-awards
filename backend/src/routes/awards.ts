@@ -10,7 +10,7 @@ import {
   type AuthedRequest,
 } from "../middleware/auth.js";
 import { joinLimiter } from "../middleware/rateLimit.js";
-import { httpsUrl } from "../validation.js";
+import { imageUrl } from "../validation.js";
 import {
   canViewAward,
   computeResults,
@@ -62,7 +62,7 @@ async function requireAdmin(awardId: string, userId: string | undefined) {
 const awardSchema = z.object({
   name: z.string().trim().min(1, "Informe o nome da premiação."),
   description: z.string().trim().max(500).optional(),
-  imageUrl: httpsUrl.optional(),
+  imageUrl: imageUrl.optional(),
   year: z.number().int().min(2000).max(2100),
   isPublic: z.boolean().default(false),
 });
@@ -77,20 +77,22 @@ const settingsSchema = z.object({
 const categorySchema = z.object({
   name: z.string().trim().min(1, "Informe o nome da categoria."),
   description: z.string().trim().max(500).optional(),
-  imageUrl: httpsUrl.optional(),
+  imageUrl: imageUrl.optional(),
   nomineeLimit: z.number().int().min(2).max(20).default(5),
 });
 
 const categoryPatchSchema = categorySchema.partial().extend({
   status: z.enum(["OPEN", "CLOSED"]).optional(),
   approved: z.boolean().optional(),
+  // empty string or null clears the photo when editing
+  imageUrl: imageUrl.or(z.literal("")).nullable().optional(),
 });
 
 const nomineeSchema = z
   .object({
     userId: z.string().min(1).optional(),
     customName: z.string().trim().min(1).max(80).optional(),
-    photoUrl: httpsUrl.optional(),
+    photoUrl: imageUrl.optional(),
   })
   .refine((d) => Boolean(d.userId) !== Boolean(d.customName), {
     message: "Indique um membro do grupo ou um nome personalizado.",

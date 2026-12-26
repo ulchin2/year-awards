@@ -10,6 +10,7 @@ import {
 } from "../lib/api";
 import { useAuth } from "../lib/auth";
 import { Avatar, Card, Empty, ErrorNote, Field, GhostButton, GoldButton, Loading } from "../components/ui";
+import { ImageUpload } from "../components/ImageUpload";
 
 export function AwardDetailPage() {
   const { id } = useParams<{ id: string }>();
@@ -353,7 +354,7 @@ function SuggestCategory({
         <div className="space-y-3">
           <Field label="Nome da categoria" required placeholder="Ex.: Maior emocionado do ano 🥹" value={name} onChange={(e) => setName(e.target.value)} />
           <Field label="Descrição (opcional)" value={description} onChange={(e) => setDescription(e.target.value)} />
-          <Field label="URL da foto da categoria (opcional)" type="url" placeholder="https://…" value={imageUrl} onChange={(e) => setImageUrl(e.target.value)} />
+          <ImageUpload label="Foto da categoria (opcional)" value={imageUrl} onChange={setImageUrl} maxDimension={1200} />
           <Field label="Limite de indicados" type="number" min={2} max={20} value={limit} onChange={(e) => setLimit(Number(e.target.value))} />
           <div className="flex gap-2">
             <GoldButton type="submit" disabled={busy}>{isAdmin ? "Criar" : "Enviar sugestão"}</GoldButton>
@@ -389,6 +390,34 @@ function CategoryCard({
   const [memberId, setMemberId] = useState("");
   const [customName, setCustomName] = useState("");
   const [photoUrl, setPhotoUrl] = useState("");
+  const [editing, setEditing] = useState(false);
+  const [editName, setEditName] = useState(category.name);
+  const [editDescription, setEditDescription] = useState(category.description ?? "");
+  const [editImageUrl, setEditImageUrl] = useState(category.imageUrl ?? "");
+  const [editLimit, setEditLimit] = useState(category.nomineeLimit);
+
+  function openEdit() {
+    setEditName(category.name);
+    setEditDescription(category.description ?? "");
+    setEditImageUrl(category.imageUrl ?? "");
+    setEditLimit(category.nomineeLimit);
+    setEditing(true);
+  }
+
+  async function saveEdit(event: FormEvent) {
+    event.preventDefault();
+    await act(
+      () =>
+        patch(`/api/awards/${awardId}/categories/${category.id}`, {
+          name: editName.trim(),
+          description: editDescription.trim(),
+          imageUrl: editImageUrl,
+          nomineeLimit: editLimit,
+        }),
+      "Categoria atualizada.",
+    );
+    setEditing(false);
+  }
   const votedNames = members
     .filter((m) => category.votedMemberIds.includes(m.id))
     .map((m) => m.nickname || m.name);
@@ -429,6 +458,9 @@ function CategoryCard({
         </div>
         {isAdmin ? (
           <div className="flex flex-wrap gap-2">
+            <GhostButton disabled={busy} onClick={openEdit}>
+              Editar
+            </GhostButton>
             {!category.approved ? (
               <GoldButton
                 disabled={busy}
@@ -470,6 +502,19 @@ function CategoryCard({
           </div>
         ) : null}
       </div>
+
+      {editing ? (
+        <form onSubmit={saveEdit} className="mt-4 space-y-3 rounded-2xl border border-white/10 bg-black/30 p-4">
+          <Field label="Nome da categoria" required value={editName} onChange={(e) => setEditName(e.target.value)} />
+          <Field label="Descrição (opcional)" value={editDescription} onChange={(e) => setEditDescription(e.target.value)} />
+          <ImageUpload label="Foto da categoria (opcional)" value={editImageUrl} onChange={setEditImageUrl} maxDimension={1200} />
+          <Field label="Limite de indicados" type="number" min={2} max={20} value={editLimit} onChange={(e) => setEditLimit(Number(e.target.value))} />
+          <div className="flex gap-2">
+            <GoldButton type="submit" disabled={busy || !editName.trim()}>Salvar</GoldButton>
+            <GhostButton type="button" onClick={() => setEditing(false)}>Cancelar</GhostButton>
+          </div>
+        </form>
+      ) : null}
 
       {category.nominees.length === 0 ? (
         <p className="mt-4 text-sm text-white/60">Nenhum indicado ainda.</p>
@@ -578,14 +623,7 @@ function CategoryCard({
             Indicar
           </GhostButton>
           </div>
-          <input
-            type="url"
-            value={photoUrl}
-            onChange={(e) => setPhotoUrl(e.target.value)}
-            placeholder="URL da foto do indicado (opcional, https://…)"
-            aria-label="URL da foto do indicado"
-            className="rounded-xl border border-white/15 bg-black/40 px-4 py-2.5 placeholder:text-white/30"
-          />
+          <ImageUpload label="Foto do indicado (opcional)" value={photoUrl} onChange={setPhotoUrl} />
         </form>
       ) : null}
 

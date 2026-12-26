@@ -66,10 +66,10 @@ plano pago antes de guardar dados que importam.
   expiração e limite de usos; admin pode trocar o código para revogar os
   links já compartilhados
 - Participantes: lista, remoção pelo admin, quem já votou (sem revelar o voto)
-- Categorias: participante sugere, admin aprova/edita/exclui, abre/fecha
-  indicações, limite de indicados
+- Categorias: participante sugere, admin aprova/edita (nome, descrição,
+  foto e limite)/exclui, abre/fecha indicações, limite de indicados
 - Indicações: membros do grupo, nomes personalizados se o admin habilitar,
-  foto opcional do indicado (sem foto, usa a do perfil), sem duplicar, apoio
+  foto opcional do indicado por upload ou URL (sem foto, usa a do perfil), sem duplicar, apoio
   a indicação existente, aprovação/rejeição pelo admin
 - Votação: um voto por categoria (constraint no banco), troca de voto enquanto
   aberta, admin abre/encerra, progresso de participação
