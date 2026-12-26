@@ -43,8 +43,12 @@ test("hidden results stay hidden while voting is open, except for admin", () => 
   assert.equal(resultsVisible(true, true, "PARTICIPANT"), false);
   assert.equal(resultsVisible(true, true, null), false);
   assert.equal(resultsVisible(true, true, "ADMIN"), true);
-  assert.equal(resultsVisible(true, false, "PARTICIPANT"), true);
-  assert.equal(resultsVisible(false, true, "PARTICIPANT"), true);
+  // locked on the server until the admin releases, even after voting closes
+  assert.equal(resultsVisible(true, false, "PARTICIPANT"), false);
+  assert.equal(resultsVisible(false, true, "PARTICIPANT"), false);
+  assert.equal(resultsVisible(true, false, "PARTICIPANT", true), true);
+  assert.equal(resultsVisible(false, true, "PARTICIPANT", true), true);
+  assert.equal(resultsVisible(true, true, "PARTICIPANT", true), false);
 });
 
 import { effectiveVotingOpen } from "../src/domain/rules.js";

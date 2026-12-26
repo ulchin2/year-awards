@@ -44,10 +44,14 @@ export function resultsVisible(
   hideResultsUntilClose: boolean,
   votingOpen: boolean,
   role: string | null | undefined,
+  resultsReleased = false,
 ): boolean {
+  if (isAdmin(role)) return true;
+  // The admin releases results after the ceremony; until then nobody
+  // else can peek, not even through the API.
+  if (!resultsReleased) return false;
   if (!hideResultsUntilClose) return true;
-  if (!votingOpen) return true;
-  return isAdmin(role);
+  return !votingOpen;
 }
 
 export interface VotingSettings {

@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import confetti from "canvas-confetti";
-import { api, type AwardDetail, type Results } from "../lib/api";
+import { api, patch, type AwardDetail, type Results } from "../lib/api";
 import { Avatar, Card, Empty, ErrorNote, GhostButton, GoldButton, Loading } from "../components/ui";
 
 type Phase = "nominees" | "envelope" | "opening" | "revealed" | "done";
@@ -54,6 +54,7 @@ export function CeremonyPage() {
   const [nomineeIndex, setNomineeIndex] = useState(0);
   const [sound, setSound] = useState(true);
   const [isAdmin, setIsAdmin] = useState<boolean | null>(null);
+  const [released, setReleased] = useState(false);
   const stageRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -226,6 +227,21 @@ export function CeremonyPage() {
             </div>
             <div className="mt-10 text-center">
               <p className="text-xl">Fim da cerimônia. Até o ano que vem. 🏆</p>
+              {results.resultsReleased || released ? (
+                <p className="mt-3 text-[#f0d98c]">Resultados liberados pra todo mundo ✓</p>
+              ) : (
+                <div className="mt-4">
+                  <GoldButton
+                    onClick={() => {
+                      void patch(`/api/awards/${id}/settings`, { resultsReleased: true })
+                        .then(() => setReleased(true))
+                        .catch(() => undefined);
+                    }}
+                  >
+                    Liberar resultados pra todo mundo
+                  </GoldButton>
+                </div>
+              )}
               <div className="mt-4">
                 <GhostButton
                   onClick={() => {

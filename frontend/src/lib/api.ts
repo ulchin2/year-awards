@@ -73,6 +73,7 @@ export interface AwardDetail {
       allowCustomNominees: boolean;
       votingOpen: boolean;
       votingClosesAt: string | null;
+      resultsReleased: boolean;
     } | null;
   };
   members: Member[];
@@ -91,6 +92,7 @@ export interface ResultNominee {
 
 export interface Results {
   visible: boolean;
+  resultsReleased: boolean;
   votingOpen: boolean;
   categories: {
     id: string;

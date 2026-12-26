@@ -307,6 +307,19 @@ function AdminPanel({
           </GhostButton>
           <GhostButton
             disabled={busy}
+            onClick={() =>
+              toggle(
+                { resultsReleased: !(settings?.resultsReleased ?? false) },
+                settings?.resultsReleased
+                  ? "Resultados ocultados de novo."
+                  : "Resultados liberados pra todo mundo.",
+              )
+            }
+          >
+            Resultados liberados: {settings?.resultsReleased ? "sim" : "não"}
+          </GhostButton>
+          <GhostButton
+            disabled={busy}
             onClick={() => toggle({ isPublic: !isPublic }, "Visibilidade atualizada.")}
           >
             Premiação pública: {isPublic ? "sim" : "não"}

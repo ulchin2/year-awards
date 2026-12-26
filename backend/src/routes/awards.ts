@@ -74,6 +74,7 @@ const settingsSchema = z.object({
   allowCustomNominees: z.boolean().optional(),
   votingOpen: z.boolean().optional(),
   votingClosesAt: z.string().datetime().nullable().optional(),
+  resultsReleased: z.boolean().optional(),
   isPublic: z.boolean().optional(),
 });
 
@@ -266,6 +267,7 @@ awardsRouter.get("/:id", optionalAuth, async (req: AuthedRequest, res) => {
               allowCustomNominees: award.settings.allowCustomNominees,
               votingOpen: effectiveVotingOpen(award.settings),
               votingClosesAt: award.settings.votingClosesAt?.toISOString() ?? null,
+              resultsReleased: award.settings.resultsReleased,
             }
           : null,
       },
@@ -322,6 +324,9 @@ awardsRouter.patch("/:id/settings", requireAuth, async (req: AuthedRequest, res)
           ? { allowCustomNominees: data.allowCustomNominees }
           : {}),
         ...(data.votingOpen !== undefined ? { votingOpen: data.votingOpen } : {}),
+        ...(data.resultsReleased !== undefined
+          ? { resultsReleased: data.resultsReleased }
+          : {}),
         ...(data.votingClosesAt !== undefined
           ? { votingClosesAt: data.votingClosesAt ? new Date(data.votingClosesAt) : null }
           : {}),
@@ -332,6 +337,7 @@ awardsRouter.patch("/:id/settings", requireAuth, async (req: AuthedRequest, res)
         allowCustomNominees: data.allowCustomNominees ?? false,
         votingOpen: data.votingOpen ?? true,
         votingClosesAt: data.votingClosesAt ? new Date(data.votingClosesAt) : null,
+        resultsReleased: data.resultsReleased ?? false,
       },
     });
     res.json({ settings });
@@ -565,6 +571,7 @@ awardsRouter.get("/:id/results", optionalAuth, async (req: AuthedRequest, res) =
       settings?.hideResultsUntilClose ?? true,
       effectiveVotingOpen(settings),
       role,
+      settings?.resultsReleased ?? false,
     );
     const categories = await prisma.category.findMany({
       where: { awardId: award.id, approved: true },
@@ -582,6 +589,7 @@ awardsRouter.get("/:id/results", optionalAuth, async (req: AuthedRequest, res) =
     });
     res.json({
       visible,
+      resultsReleased: settings?.resultsReleased ?? false,
       votingOpen: effectiveVotingOpen(settings),
       categories: categories.map((category) => {
         const ranked = visible
