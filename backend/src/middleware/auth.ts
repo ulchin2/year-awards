@@ -9,13 +9,21 @@ export interface AuthedRequest extends Request {
 
 export const COOKIE_NAME = "year_awards_session";
 
+const KNOWN_PLACEHOLDER_SECRETS = ["dev-secret-change-me"];
+
 export function jwtSecret(): string {
   const secret = process.env.JWT_SECRET;
-  if (secret) return secret;
-  if (process.env.NODE_ENV === "production") {
-    throw new Error("JWT_SECRET is required in production");
+  if (!secret) {
+    throw new Error(
+      "JWT_SECRET is required. Copy backend/.env.example to backend/.env and set a long random value.",
+    );
   }
-  return "dev-secret-change-me";
+  if (process.env.NODE_ENV === "production") {
+    if (secret.length < 32 || KNOWN_PLACEHOLDER_SECRETS.includes(secret) || /change[-_ ]?me/i.test(secret)) {
+      throw new Error("JWT_SECRET must be a random value with at least 32 characters in production.");
+    }
+  }
+  return secret;
 }
 
 export function setSessionCookie(res: Response, userId: string): void {
