@@ -1,0 +1,86 @@
+import { useEffect, useState, type FormEvent } from "react";
+import { useNavigate } from "react-router-dom";
+import { patch, type User } from "../lib/api";
+import { useAuth } from "../lib/auth";
+import { Avatar, Card, ErrorNote, Field, GhostButton, GoldButton } from "../components/ui";
+
+export function ProfilePage() {
+  const { user, refresh, logout } = useAuth();
+  const navigate = useNavigate();
+  const [name, setName] = useState("");
+  const [nickname, setNickname] = useState("");
+  const [photoUrl, setPhotoUrl] = useState("");
+  const [error, setError] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  useEffect(() => {
+    if (user) {
+      setName(user.name);
+      setNickname(user.nickname ?? "");
+      setPhotoUrl(user.photoUrl ?? "");
+    }
+  }, [user]);
+
+  if (!user) {
+    return (
+      <main className="mx-auto max-w-md px-4 py-14 text-center">
+        <p>Faça login para ver seu perfil.</p>
+      </main>
+    );
+  }
+
+  async function submit(event: FormEvent) {
+    event.preventDefault();
+    setBusy(true);
+    setError(null);
+    setNotice(null);
+    try {
+      await patch<{ user: User }>("/api/auth/me", {
+        name,
+        nickname: nickname || null,
+        photoUrl: photoUrl || null,
+      });
+      await refresh();
+      setNotice("Perfil atualizado.");
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Erro ao salvar.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <main className="mx-auto max-w-md px-4 py-12">
+      <h1 className="gold-text text-center text-4xl font-bold">Seu perfil</h1>
+      <div className="mt-8">
+        <Card>
+          <div className="flex items-center gap-4">
+            <Avatar name={nickname || name || user.name} photoUrl={photoUrl || null} size={64} />
+            <div>
+              <p className="text-xl font-bold">{nickname || name}</p>
+              <p className="text-sm text-white/60">{user.email}</p>
+            </div>
+          </div>
+          <form onSubmit={submit} className="mt-6 space-y-4">
+            <Field label="Nome" required value={name} onChange={(e) => setName(e.target.value)} />
+            <Field label="Apelido" value={nickname} onChange={(e) => setNickname(e.target.value)} />
+            <Field label="URL da foto" type="url" placeholder="https://…" value={photoUrl} onChange={(e) => setPhotoUrl(e.target.value)} />
+            <ErrorNote message={error} />
+            {notice ? <p className="text-sm text-[#f0d98c]">{notice}</p> : null}
+            <GoldButton type="submit" disabled={busy} className="w-full">Salvar perfil</GoldButton>
+          </form>
+          <div className="mt-4 text-center">
+            <GhostButton
+              onClick={() => {
+                void logout().then(() => navigate("/login"));
+              }}
+            >
+              Sair
+            </GhostButton>
+          </div>
+        </Card>
+      </div>
+    </main>
+  );
+}
