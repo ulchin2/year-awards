@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import confetti from "canvas-confetti";
-import { api, type Results } from "../lib/api";
+import { api, type AwardDetail, type Results } from "../lib/api";
 import { Avatar, Card, Empty, ErrorNote, GhostButton, GoldButton, Loading } from "../components/ui";
 
 type Phase = "nominees" | "envelope" | "opening" | "revealed" | "done";
@@ -53,9 +53,13 @@ export function CeremonyPage() {
   const [phase, setPhase] = useState<Phase>("nominees");
   const [nomineeIndex, setNomineeIndex] = useState(0);
   const [sound, setSound] = useState(true);
+  const [isAdmin, setIsAdmin] = useState<boolean | null>(null);
   const stageRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
+    api<AwardDetail>(`/api/awards/${id}`)
+      .then((data) => setIsAdmin(data.award.myRole === "ADMIN"))
+      .catch(() => setIsAdmin(false));
     api<Results>(`/api/awards/${id}/results`)
       .then(setResults)
       .catch((err: unknown) =>
@@ -159,7 +163,23 @@ export function CeremonyPage() {
           ) : null}
         </header>
 
-        {!results.visible ? (
+        {isAdmin === false ? (
+          <div className="mt-16 text-center">
+            <p className="text-6xl" aria-hidden>
+              ✉️
+            </p>
+            <h2 className="mt-4 text-3xl font-bold">A cerimônia é conduzida pelo administrador</h2>
+            <p className="mx-auto mt-3 max-w-md text-lg text-white/70">
+              Só quem administra a premiação abre os envelopes, pra ninguém estragar a surpresa.
+              Acompanhe pela tela do projetor.
+            </p>
+            <p className="mt-6">
+              <Link to={`/awards/${id}`} className="text-[#f0d98c] underline">
+                Voltar para a premiação
+              </Link>
+            </p>
+          </div>
+        ) : !results.visible ? (
           <div className="mt-10">
             <Empty
               title="Resultados sob sigilo"
