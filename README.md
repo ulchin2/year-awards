@@ -69,8 +69,8 @@ plano pago antes de guardar dados que importam.
 - Categorias: participante sugere, admin aprova/edita (nome, descrição,
   foto e limite)/exclui, abre/fecha indicações, limite de indicados
 - Indicações: membros do grupo, nomes personalizados se o admin habilitar,
-  foto opcional do indicado por upload ou URL (sem foto, usa a do perfil), sem duplicar, apoio
-  a indicação existente, aprovação/rejeição pelo admin
+  foto opcional do indicado por upload ou URL (sem foto, usa a do perfil),
+  sem duplicar, aprovação/rejeição pelo admin
 - Votação: um voto por categoria (constraint no banco), troca de voto enquanto
   aberta, admin abre/encerra, progresso de participação
 - Resultados: vencedor, votos e percentual, 2º/3º colocados, empates sinalizados;
@@ -99,7 +99,7 @@ cd frontend && npm run build  # typecheck + build de produção
 year-awards/
 ├── backend/
 │   ├── prisma/schema.prisma   # User, Award, AwardMember, Category, Nominee,
-│   │                          # NominationSupport, Vote, Invitation, AwardSettings
+│   │                          # Vote, Invitation, AwardSettings
 │   └── src/
 │       ├── domain/rules.ts    # regras puras testáveis
 │       ├── middleware/auth.ts # sessão e papéis

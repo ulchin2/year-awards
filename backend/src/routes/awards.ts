@@ -233,10 +233,6 @@ awardsRouter.get("/:id", optionalAuth, async (req: AuthedRequest, res) => {
             include: {
               user: { select: { id: true, name: true, nickname: true, photoUrl: true } },
               nominatedBy: { select: { id: true, name: true } },
-              _count: { select: { supports: true } },
-              supports: req.userId
-                ? { where: { userId: req.userId }, select: { id: true } }
-                : false,
             },
             orderBy: { createdAt: "asc" },
           },
@@ -284,8 +280,6 @@ awardsRouter.get("/:id", optionalAuth, async (req: AuthedRequest, res) => {
             photoUrl: n.photoUrl ?? n.user?.photoUrl ?? null,
             nominatedBy: n.nominatedBy,
             approved: n.approved,
-            supportCount: n._count.supports,
-            supportedByMe: Array.isArray(n.supports) && n.supports.length > 0,
           })),
           // who already voted, never what they voted for
           votedMemberIds: members.filter((m) => votedIds.has(m.userId)).map((m) => m.userId),
@@ -490,34 +484,9 @@ awardsRouter.post(
       res.status(201).json({ nominee });
     } catch (error) {
       if ((error as { code?: string }).code === "P2002") {
-        res.status(409).json({ error: "Essa pessoa já foi indicada nesta categoria. Apoie a indicação existente." });
+        res.status(409).json({ error: "Essa pessoa já foi indicada nesta categoria." });
         return;
       }
-      handleError(res, error);
-    }
-  },
-);
-
-awardsRouter.post(
-  "/:id/nominees/:nomineeId/support",
-  requireAuth,
-  async (req: AuthedRequest, res) => {
-    try {
-      const { award } = await requireMember(req.params.id, req.userId);
-      const nominee = await prisma.nominee.findFirst({
-        where: { id: req.params.nomineeId, category: { awardId: award.id } },
-      });
-      if (!nominee) throw new HttpError(404, "Indicação não encontrada.");
-      await prisma.nominationSupport.upsert({
-        where: { nomineeId_userId: { nomineeId: nominee.id, userId: req.userId as string } },
-        update: {},
-        create: { nomineeId: nominee.id, userId: req.userId as string },
-      });
-      const supportCount = await prisma.nominationSupport.count({
-        where: { nomineeId: nominee.id },
-      });
-      res.json({ supportCount });
-    } catch (error) {
       handleError(res, error);
     }
   },

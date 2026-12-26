@@ -529,7 +529,6 @@ function CategoryCard({
                   <p className="text-xs text-white/55">
                     indicado por {nominee.nominatedBy.name}
                     {nominee.approved ? "" : " · aguardando aprovação"}
-                    {` · ${nominee.supportCount} apoios`}
                   </p>
                 </div>
               </div>
@@ -549,19 +548,6 @@ function CategoryCard({
                   >
                     {category.iVoted ? "Votar neste" : "Votar"}
                   </GoldButton>
-                ) : null}
-                {isMember && category.status === "OPEN" && !votingOpen ? (
-                  <GhostButton
-                    disabled={busy || nominee.supportedByMe}
-                    onClick={() =>
-                      void act(
-                        () => post(`/api/awards/${awardId}/nominees/${nominee.id}/support`, {}),
-                        "Apoio registrado.",
-                      )
-                    }
-                  >
-                    {nominee.supportedByMe ? "Você apoiou" : "Apoiar indicação"}
-                  </GhostButton>
                 ) : null}
                 {isAdmin && !nominee.approved ? (
                   <>

@@ -24,7 +24,6 @@ model User {
   memberships   AwardMember[]
   nominations   Nominee[]           @relation("NominatedBy")
   nomineeOf     Nominee[]           @relation("NomineeUser")
-  supports      NominationSupport[]
   votes         Vote[]
 }
 
@@ -96,22 +95,10 @@ model Nominee {
   category      Category @relation(fields: [categoryId], references: [id], onDelete: Cascade)
   user          User?    @relation("NomineeUser", fields: [userId], references: [id])
   nominatedBy   User     @relation("NominatedBy", fields: [nominatedById], references: [id])
-  supports      NominationSupport[]
   votes         Vote[]
 
   @@unique([categoryId, identityKey])
   @@index([categoryId])
-}
-
-model NominationSupport {
-  id        String   @id @default(cuid())
-  nomineeId String
-  userId    String
-  createdAt DateTime @default(now())
-  nominee   Nominee  @relation(fields: [nomineeId], references: [id], onDelete: Cascade)
-  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
-
-  @@unique([nomineeId, userId])
 }
 
 model Vote {

@@ -39,8 +39,6 @@ export interface Nominee {
   photoUrl: string | null;
   nominatedBy: { id: string; name: string };
   approved: boolean;
-  supportCount: number;
-  supportedByMe: boolean;
 }
 
 export interface Category {
