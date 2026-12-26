@@ -250,6 +250,7 @@ awardsRouter.get("/:id", optionalAuth, async (req: AuthedRequest, res) => {
         orderBy: { createdAt: "asc" },
       }),
     ]);
+    const photos = photoByIdentity(categories);
     res.json({
       award: {
         id: award.id,
@@ -292,7 +293,7 @@ awardsRouter.get("/:id", optionalAuth, async (req: AuthedRequest, res) => {
             userId: n.userId,
             customName: n.customName,
             displayName: n.user ? n.user.nickname || n.user.name : n.customName,
-            photoUrl: n.photoUrl ?? n.user?.photoUrl ?? null,
+            photoUrl: n.photoUrl ?? n.user?.photoUrl ?? photos.get(n.identityKey) ?? null,
             nominatedBy: n.nominatedBy,
             approved: n.approved,
           })),
@@ -469,6 +470,21 @@ awardsRouter.delete("/:id/categories/:categoryId", requireAuth, async (req: Auth
   }
 });
 
+/** Photo per person across every category of the award (legacy fallback). */
+function photoByIdentity(
+  categories: { nominees: { identityKey: string; photoUrl: string | null }[] }[],
+): Map<string, string> {
+  const map = new Map<string, string>();
+  for (const category of categories) {
+    for (const nominee of category.nominees) {
+      if (nominee.photoUrl && !map.has(nominee.identityKey)) {
+        map.set(nominee.identityKey, nominee.photoUrl);
+      }
+    }
+  }
+  return map;
+}
+
 /**
  * A person's photo is global: setting it in one category applies
  * everywhere. Members use their profile photo as the single source;
@@ -522,8 +538,8 @@ awardsRouter.post(
       }
       const identityKey = nomineeIdentityKey(data.userId ?? null, data.customName ?? null);
       let photoUrl = data.photoUrl ?? null;
-      if (!photoUrl && !data.userId) {
-        // custom nominee already photographed in another category: reuse it
+      if (!photoUrl) {
+        // already photographed in another category: reuse that photo
         const existing = await prisma.nominee.findFirst({
           where: { identityKey, category: { awardId: award.id }, photoUrl: { not: null } },
           select: { photoUrl: true },
@@ -641,6 +657,7 @@ awardsRouter.get("/:id/results", optionalAuth, async (req: AuthedRequest, res) =
       },
       orderBy: { createdAt: "asc" },
     });
+    const photos = photoByIdentity(categories);
     res.json({
       visible,
       resultsReleased: settings?.resultsReleased ?? false,
@@ -664,7 +681,7 @@ awardsRouter.get("/:id/results", optionalAuth, async (req: AuthedRequest, res) =
               return {
                 id: n.id,
                 displayName: n.user ? n.user.nickname || n.user.name : n.customName,
-                photoUrl: n.photoUrl ?? n.user?.photoUrl ?? null,
+                photoUrl: n.photoUrl ?? n.user?.photoUrl ?? photos.get(n.identityKey) ?? null,
                 votes: visible ? (result?.votes ?? 0) : null,
                 percent: visible ? (result?.percent ?? 0) : null,
                 rank: visible ? (result?.rank ?? null) : null,
