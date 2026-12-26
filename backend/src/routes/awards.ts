@@ -521,17 +521,28 @@ awardsRouter.post(
 awardsRouter.patch("/:id/nominees/:nomineeId", requireAuth, async (req: AuthedRequest, res) => {
   try {
     const { award } = await requireAdmin(req.params.id, req.userId);
-    const { approved } = z.object({ approved: z.boolean() }).parse(req.body);
+    const data = z
+      .object({
+        approved: z.boolean().optional(),
+        photoUrl: imageUrl.or(z.literal("")).nullable().optional(),
+      })
+      .parse(req.body);
     const nominee = await prisma.nominee.findFirst({
       where: { id: req.params.nomineeId, category: { awardId: award.id } },
     });
     if (!nominee) throw new HttpError(404, "Indicação não encontrada.");
-    if (!approved) {
+    if (data.approved === false) {
       await prisma.nominee.delete({ where: { id: nominee.id } });
       res.json({ ok: true, rejected: true });
       return;
     }
-    await prisma.nominee.update({ where: { id: nominee.id }, data: { approved: true } });
+    await prisma.nominee.update({
+      where: { id: nominee.id },
+      data: {
+        ...(data.approved !== undefined ? { approved: data.approved } : {}),
+        ...(data.photoUrl !== undefined ? { photoUrl: data.photoUrl || null } : {}),
+      },
+    });
     res.json({ ok: true });
   } catch (error) {
     handleError(res, error);

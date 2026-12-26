@@ -446,6 +446,8 @@ function CategoryCard({
   const [customName, setCustomName] = useState("");
   const [photoUrl, setPhotoUrl] = useState("");
   const [editing, setEditing] = useState(false);
+  const [editingNomineeId, setEditingNomineeId] = useState<string | null>(null);
+  const [nomineePhoto, setNomineePhoto] = useState("");
   const [editName, setEditName] = useState(category.name);
   const [editDescription, setEditDescription] = useState(category.description ?? "");
   const [editImageUrl, setEditImageUrl] = useState(category.imageUrl ?? "");
@@ -616,6 +618,17 @@ function CategoryCard({
                     </GoldButton>
                   )
                 ) : null}
+                {isAdmin ? (
+                  <GhostButton
+                    disabled={busy}
+                    onClick={() => {
+                      setEditingNomineeId(editingNomineeId === nominee.id ? null : nominee.id);
+                      setNomineePhoto(nominee.photoUrl ?? "");
+                    }}
+                  >
+                    Editar foto
+                  </GhostButton>
+                ) : null}
                 {isAdmin && !nominee.approved ? (
                   <>
                     <GhostButton
@@ -643,6 +656,34 @@ function CategoryCard({
                   </>
                 ) : null}
               </div>
+              {isAdmin && editingNomineeId === nominee.id ? (
+                <div className="mt-3 space-y-3 rounded-2xl border border-white/10 bg-black/30 p-3">
+                  <ImageUpload
+                    label={`Foto de ${nominee.displayName ?? "indicado"}`}
+                    value={nomineePhoto}
+                    onChange={setNomineePhoto}
+                  />
+                  <div className="flex gap-2">
+                    <GoldButton
+                      disabled={busy}
+                      onClick={() =>
+                        void act(
+                          () =>
+                            patch(`/api/awards/${awardId}/nominees/${nominee.id}`, {
+                              photoUrl: nomineePhoto,
+                            }),
+                          "Foto do indicado atualizada.",
+                        ).then(() => setEditingNomineeId(null))
+                      }
+                    >
+                      Salvar foto
+                    </GoldButton>
+                    <GhostButton disabled={busy} onClick={() => setEditingNomineeId(null)}>
+                      Cancelar
+                    </GhostButton>
+                  </div>
+                </div>
+              ) : null}
             </li>
           ))}
         </ul>
