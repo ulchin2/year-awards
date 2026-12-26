@@ -283,6 +283,10 @@ awardsRouter.get("/:id", optionalAuth, async (req: AuthedRequest, res) => {
           status: category.status,
           approved: category.approved,
           createdById: category.createdById,
+          createdByName: (() => {
+            const creator = members.find((m) => m.userId === category.createdById);
+            return creator ? creator.user.nickname || creator.user.name : null;
+          })(),
           nominees: category.nominees.map((n) => ({
             id: n.id,
             userId: n.userId,

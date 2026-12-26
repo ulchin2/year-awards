@@ -50,6 +50,7 @@ export interface Category {
   status: string;
   approved: boolean;
   createdById: string;
+  createdByName: string | null;
   nominees: Nominee[];
   votedMemberIds: string[];
   voteCount: number;

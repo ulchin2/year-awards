@@ -510,6 +510,12 @@ function CategoryCard({
             {` · ${category.nominees.length}/${category.nomineeLimit} indicados`}
             {` · ${category.voteCount} votos`}
           </p>
+          {category.createdByName ? (
+            <p className="mt-1 text-sm text-white/55">
+              Sugerida por <span className="text-[#f0d98c]">{category.createdByName}</span>
+              {!category.approved ? " · aguardando sua aprovação" : ""}
+            </p>
+          ) : null}
         </div>
         {isAdmin ? (
           <div className="flex flex-wrap gap-2">
