@@ -11,7 +11,10 @@ vencedores um envelope de cada vez, com confete.
   escuro com dourado)
 - **Backend:** Node.js + TypeScript + Express + Zod
 - **Banco:** PostgreSQL + Prisma
-- **Auth:** e-mail/senha (bcrypt) com sessão JWT em cookie `httpOnly`
+- **Auth:** e-mail/senha (bcrypt, mínimo 8 caracteres) com sessão JWT em
+  cookie `httpOnly`; `JWT_SECRET` obrigatório (em produção, aleatório com
+  32+ caracteres, senão o servidor não sobe), rate limit em login/cadastro/
+  convite e headers de segurança via helmet
 
 ## Como rodar
 
@@ -60,7 +63,8 @@ plano pago antes de guardar dados que importam.
 - Cadastro, login, logout e perfil (nome, apelido, foto por URL)
 - Criar premiação pública ou privada; criador vira administrador
 - Convite por código e link (`/join/CODIGO`), convites temporários com
-  expiração e limite de usos
+  expiração e limite de usos; admin pode trocar o código para revogar os
+  links já compartilhados
 - Participantes: lista, remoção pelo admin, quem já votou (sem revelar o voto)
 - Categorias: participante sugere, admin aprova/edita/exclui, abre/fecha
   indicações, limite de indicados
