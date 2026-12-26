@@ -9,25 +9,35 @@ export async function fileToDataUrl(file: File, maxDimension = 800): Promise<str
   if (file.size > 15 * 1024 * 1024) {
     throw new Error("Essa foto é muito grande. Escolha uma de até 15 MB.");
   }
-  const objectUrl = URL.createObjectURL(file);
+  const source = await decode(file);
   try {
-    const image = await new Promise<HTMLImageElement>((resolve, reject) => {
-      const img = new Image();
-      img.onload = () => resolve(img);
-      img.onerror = () => reject(new Error("Não consegui ler essa imagem."));
-      img.src = objectUrl;
-    });
-    const scale = Math.min(1, maxDimension / Math.max(image.width, image.height));
+    const scale = Math.min(1, maxDimension / Math.max(source.width, source.height));
     const canvas = document.createElement("canvas");
-    canvas.width = Math.max(1, Math.round(image.width * scale));
-    canvas.height = Math.max(1, Math.round(image.height * scale));
+    canvas.width = Math.max(1, Math.round(source.width * scale));
+    canvas.height = Math.max(1, Math.round(source.height * scale));
     const context = canvas.getContext("2d");
     if (!context) throw new Error("Não consegui processar essa imagem.");
     context.fillStyle = "#14141c";
     context.fillRect(0, 0, canvas.width, canvas.height);
-    context.drawImage(image, 0, 0, canvas.width, canvas.height);
+    context.drawImage(source, 0, 0, canvas.width, canvas.height);
     return canvas.toDataURL("image/jpeg", 0.82);
   } finally {
-    URL.revokeObjectURL(objectUrl);
+    if (source instanceof ImageBitmap) source.close();
   }
+}
+
+async function decode(file: File): Promise<ImageBitmap | HTMLImageElement> {
+  // createImageBitmap handles camera photos (EXIF orientation) best.
+  try {
+    return await createImageBitmap(file, { imageOrientation: "from-image" });
+  } catch {
+    // fall through to the <img> decoder
+  }
+  const objectUrl = URL.createObjectURL(file);
+  return new Promise<HTMLImageElement>((resolve, reject) => {
+    const img = new Image();
+    img.onload = () => resolve(img);
+    img.onerror = () => reject(new Error("Não consegui ler essa imagem."));
+    img.src = objectUrl;
+  });
 }

@@ -20,8 +20,9 @@ export function createApp() {
     helmet({
       contentSecurityPolicy: {
         directives: {
-          // Profile and award images are external https URLs by design.
-          imgSrc: ["'self'", "data:", "https:"],
+          // Profile and award images are external https URLs by design;
+          // blob: is how the browser reads a photo before uploading it.
+          imgSrc: ["'self'", "data:", "https:", "blob:"],
         },
       },
     }),
