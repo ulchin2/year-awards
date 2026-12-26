@@ -9,6 +9,8 @@ import {
   setSessionCookie,
   type AuthedRequest,
 } from "../middleware/auth.js";
+import { loginLimiter, registerLimiter } from "../middleware/rateLimit.js";
+import { httpsUrl } from "../validation.js";
 
 export const authRouter = Router();
 
@@ -16,18 +18,22 @@ const registerSchema = z.object({
   name: z.string().trim().min(1, "Informe seu nome."),
   nickname: z.string().trim().max(40).optional(),
   email: z.string().trim().toLowerCase().email("E-mail inválido."),
-  password: z.string().min(6, "A senha precisa de pelo menos 6 caracteres."),
+  // bcrypt only uses the first 72 bytes, so cap the length there.
+  password: z
+    .string()
+    .min(8, "A senha precisa de pelo menos 8 caracteres.")
+    .max(72, "A senha pode ter no máximo 72 caracteres."),
 });
 
 const loginSchema = z.object({
   email: z.string().trim().toLowerCase().email("E-mail inválido."),
-  password: z.string().min(1, "Informe a senha."),
+  password: z.string().min(1, "Informe a senha.").max(128),
 });
 
 const profileSchema = z.object({
   name: z.string().trim().min(1).optional(),
   nickname: z.string().trim().max(40).nullable().optional(),
-  photoUrl: z.string().trim().url("URL de foto inválida.").nullable().optional(),
+  photoUrl: httpsUrl.nullable().optional(),
 });
 
 function publicUser(user: {
@@ -46,7 +52,7 @@ function publicUser(user: {
   };
 }
 
-authRouter.post("/register", async (req, res) => {
+authRouter.post("/register", registerLimiter, async (req, res) => {
   try {
     const data = registerSchema.parse(req.body);
     const existing = await prisma.user.findUnique({ where: { email: data.email } });
@@ -66,7 +72,7 @@ authRouter.post("/register", async (req, res) => {
   }
 });
 
-authRouter.post("/login", async (req, res) => {
+authRouter.post("/login", loginLimiter, async (req, res) => {
   try {
     const data = loginSchema.parse(req.body);
     const user = await prisma.user.findUnique({ where: { email: data.email } });

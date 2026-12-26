@@ -4,6 +4,7 @@ import { fileURLToPath } from "node:url";
 import express from "express";
 import cors from "cors";
 import cookieParser from "cookie-parser";
+import helmet from "helmet";
 import { authRouter } from "./routes/auth.js";
 import { awardsRouter } from "./routes/awards.js";
 
@@ -16,6 +17,16 @@ export function createApp() {
   // Behind Render's proxy, so secure cookies and req.protocol work.
   app.set("trust proxy", 1);
   app.use(
+    helmet({
+      contentSecurityPolicy: {
+        directives: {
+          // Profile and award images are external https URLs by design.
+          imgSrc: ["'self'", "data:", "https:"],
+        },
+      },
+    }),
+  );
+  app.use(
     cors({
       // In production the frontend is served by this same service
       // (same origin), so CORS only matters for local dev.
@@ -23,7 +34,7 @@ export function createApp() {
       credentials: true,
     }),
   );
-  app.use(express.json());
+  app.use(express.json({ limit: "100kb" }));
   app.use(cookieParser());
   app.get("/health", (_req, res) => res.json({ ok: true }));
   app.use("/api/auth", authRouter);
