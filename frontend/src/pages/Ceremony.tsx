@@ -4,7 +4,7 @@ import confetti from "canvas-confetti";
 import { api, type Results } from "../lib/api";
 import { Avatar, Card, Empty, ErrorNote, GhostButton, GoldButton, Loading } from "../components/ui";
 
-type Phase = "envelope" | "opening" | "revealed" | "done";
+type Phase = "nominees" | "envelope" | "opening" | "revealed" | "done";
 
 const GOLD = ["#d4af37", "#f6e27a", "#ffffff", "#b8912a"];
 
@@ -50,7 +50,8 @@ export function CeremonyPage() {
   const [results, setResults] = useState<Results | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [index, setIndex] = useState(0);
-  const [phase, setPhase] = useState<Phase>("envelope");
+  const [phase, setPhase] = useState<Phase>("nominees");
+  const [nomineeIndex, setNomineeIndex] = useState(0);
   const [sound, setSound] = useState(true);
   const stageRef = useRef<HTMLDivElement>(null);
 
@@ -83,14 +84,18 @@ export function CeremonyPage() {
       if (sound) fanfare();
     } else {
       setIndex(index + 1);
-      setPhase("envelope");
+      setNomineeIndex(0);
+      setPhase("nominees");
     }
   }, [phase, index, categories.length, sound]);
 
   const advance = useCallback(() => {
-    if (phase === "envelope") openEnvelope();
+    if (phase === "nominees") {
+      if (nomineeIndex + 1 >= (category?.nominees.length ?? 0)) setPhase("envelope");
+      else setNomineeIndex(nomineeIndex + 1);
+    } else if (phase === "envelope") openEnvelope();
     else if (phase === "revealed") next();
-  }, [phase, openEnvelope, next]);
+  }, [phase, nomineeIndex, category, openEnvelope, next]);
 
   // Presenter clickers send Space / arrows / PageDown.
   useEffect(() => {
@@ -205,7 +210,8 @@ export function CeremonyPage() {
                 <GhostButton
                   onClick={() => {
                     setIndex(0);
-                    setPhase("envelope");
+                    setNomineeIndex(0);
+                    setPhase("nominees");
                   }}
                 >
                   Recomeçar a revelação
@@ -227,7 +233,55 @@ export function CeremonyPage() {
               ))}
             </div>
 
-            {phase === "revealed" ? (
+            {phase === "nominees" ? (
+              <div key={`nominees-${category.id}-${nomineeIndex}`} className="fade-in mt-6 w-full">
+                <p className="text-lg uppercase tracking-[0.35em] text-[#d4af37]">{category.name}</p>
+                <h2 className="mt-2 text-4xl font-bold sm:text-5xl">Os indicados são…</h2>
+                {category.nominees.length === 0 ? (
+                  <>
+                    <p className="mt-10 text-2xl text-white/70">Nenhum indicado nesta categoria.</p>
+                    <div className="mt-10">
+                      <GoldButton onClick={() => setPhase("envelope")}>Ir pro envelope</GoldButton>
+                    </div>
+                  </>
+                ) : (
+                  (() => {
+                    const nominee = category.nominees[Math.min(nomineeIndex, category.nominees.length - 1)];
+                    const last = nomineeIndex + 1 >= category.nominees.length;
+                    return (
+                      <>
+                        <div className="winner-pop mt-10">
+                          {nominee.photoUrl ? (
+                            <img
+                              src={nominee.photoUrl}
+                              alt={nominee.displayName ?? ""}
+                              className="glow-pulse mx-auto h-64 w-64 rounded-full border-4 border-[#d4af37] object-cover sm:h-80 sm:w-80"
+                            />
+                          ) : (
+                            <div className="glow-pulse mx-auto flex h-64 w-64 items-center justify-center rounded-full border-4 border-[#d4af37] bg-[#1c1c28] sm:h-80 sm:w-80">
+                              <Avatar name={nominee.displayName ?? "?"} photoUrl={null} size={180} />
+                            </div>
+                          )}
+                          <p className="gold-text mt-6 text-5xl font-bold sm:text-6xl">{nominee.displayName}</p>
+                          <p className="mt-3 text-lg text-white/60">
+                            Indicado {nomineeIndex + 1} de {category.nominees.length}
+                          </p>
+                        </div>
+                        <div className="mt-10 flex flex-wrap items-center justify-center gap-3">
+                          <GoldButton onClick={advance}>
+                            {last ? "Ir pro envelope" : "Próximo indicado"}
+                          </GoldButton>
+                          {!last ? (
+                            <GhostButton onClick={() => setPhase("envelope")}>Pular indicados</GhostButton>
+                          ) : null}
+                        </div>
+                        <p className="mt-4 text-sm text-white/40">Espaço ou clique avança</p>
+                      </>
+                    );
+                  })()
+                )}
+              </div>
+            ) : phase === "revealed" ? (
               <div key={`revealed-${category.id}`} className="fade-in mt-6 w-full">
                 {category.imageUrl ? (
                   <img
@@ -306,22 +360,6 @@ export function CeremonyPage() {
                   <p className="mx-auto mt-3 max-w-xl text-lg text-white/70">{category.description}</p>
                 ) : null}
 
-                {category.nominees.length > 0 ? (
-                  <>
-                    <p className="mt-8 text-sm uppercase tracking-[0.3em] text-white/50">Os indicados são</p>
-                    <div className="mt-4 flex flex-wrap justify-center gap-6">
-                      {category.nominees.map((nominee) => (
-                        <div key={nominee.id} className="w-24 text-center">
-                          <div className="flex justify-center">
-                            <Avatar name={nominee.displayName ?? "?"} photoUrl={nominee.photoUrl} size={80} />
-                          </div>
-                          <p className="mt-2 text-sm leading-tight text-white/85">{nominee.displayName}</p>
-                        </div>
-                      ))}
-                    </div>
-                  </>
-                ) : null}
-
                 <button
                   type="button"
                   onClick={openEnvelope}
@@ -330,13 +368,13 @@ export function CeremonyPage() {
                   aria-label={`Abrir o envelope da categoria ${category.name}`}
                 >
                   <div className={phase === "opening" ? "envelope-open" : "envelope-float"}>
-                    <div className="relative h-44 w-72 overflow-hidden rounded-2xl border border-[#d4af37]/60 bg-gradient-to-br from-[#2a2410] via-[#1c1c28] to-[#14141c] shadow-[0_24px_60px_rgba(0,0,0,0.6)] transition group-hover:border-[#f6e27a] sm:h-52 sm:w-96">
+                    <div className="relative h-56 w-[22rem] max-w-[90vw] overflow-hidden rounded-3xl border border-[#d4af37]/60 bg-gradient-to-br from-[#2a2410] via-[#1c1c28] to-[#14141c] shadow-[0_24px_60px_rgba(0,0,0,0.6)] transition group-hover:border-[#f6e27a] sm:h-72 sm:w-[36rem]">
                       <div
                         className="absolute inset-x-0 top-0 h-1/2 bg-gradient-to-b from-[#d4af37]/35 to-transparent"
                         style={{ clipPath: "polygon(0 0, 100% 0, 50% 100%)" }}
                         aria-hidden
                       />
-                      <div className="absolute left-1/2 top-1/2 flex h-16 w-16 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border-2 border-[#f6e27a] bg-[#b8912a] text-3xl shadow-[0_0_30px_rgba(212,175,55,0.6)]">
+                      <div className="absolute left-1/2 top-1/2 flex h-24 w-24 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border-2 border-[#f6e27a] bg-[#b8912a] text-5xl shadow-[0_0_30px_rgba(212,175,55,0.6)]">
                         🏆
                       </div>
                     </div>

@@ -77,7 +77,8 @@ plano pago antes de guardar dados que importam.
 - Resultados: vencedor, votos e percentual, 2º/3º colocados, empates sinalizados;
   ocultos até encerrar se a configuração estiver ligada
 - Cerimônia: palco para projetor em tela cheia, uma categoria por vez,
-  indicados em suspense, envelope animado, foto grande do vencedor,
+  indicados apresentados um a um em tela cheia, envelope animado,
+  foto grande do vencedor,
   confete e fanfarra; espaço/clique avança (compatível com passador)
 - Dashboard: minhas premiações, votações abertas, pendências do admin,
   premiações públicas
