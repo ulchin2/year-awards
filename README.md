@@ -37,6 +37,24 @@ npm run dev            # http://localhost:5173
 Sem Docker? Aponte `DATABASE_URL` no `backend/.env` para qualquer PostgreSQL
 (local ou hospedado) e rode os mesmos comandos.
 
+## Deploy no Render (grátis)
+
+O repo já vem com `render.yaml` (Blueprint): um web service que serve a API e
+o frontend buildado na mesma origem, mais um PostgreSQL. O `JWT_SECRET` é
+gerado pelo Render e as migrations rodam na subida (`prisma migrate deploy`).
+
+1. Crie uma conta em [render.com](https://render.com) e conecte seu GitHub.
+2. No dashboard: **New > Blueprint**.
+3. Selecione o repositório `year-awards` e confirme (**Apply**).
+4. Aguarde o build e o primeiro deploy. A URL pública aparece no serviço
+   `year-awards` (algo como `https://year-awards.onrender.com`).
+
+Limites do plano grátis (aproximado, confira no Render): o web service dorme
+após ~15 minutos sem acesso e a primeira visita depois disso demora ~30-60s
+para acordar. O PostgreSQL grátis tem tamanho limitado (~1 GB) e expira após
+um período (historicamente ~30-90 dias), então faça backup ou migre para um
+plano pago antes de guardar dados que importam.
+
 ## O que funciona no MVP
 
 - Cadastro, login, logout e perfil (nome, apelido, foto por URL)

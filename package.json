@@ -1,0 +1,12 @@
+{
+  "engines": {
+    "node": ">=20"
+  },
+  "name": "year-awards",
+  "private": true,
+  "scripts": {
+    "build": "npm --prefix frontend ci --include=dev && npm --prefix frontend run build && npm --prefix backend ci --include=dev && npm --prefix backend run prisma:generate && npm --prefix backend run build",
+    "start": "backend/node_modules/.bin/prisma migrate deploy --schema backend/prisma/schema.prisma && NODE_ENV=production node backend/dist/server.js"
+  },
+  "version": "0.1.0"
+}
