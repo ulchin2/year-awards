@@ -576,20 +576,26 @@ function CategoryCard({
               </div>
               <div className="mt-3 flex flex-wrap gap-2">
                 {isMember && nominee.approved && votingOpen ? (
-                  <GoldButton
-                    disabled={busy}
-                    onClick={() =>
-                      void act(
-                        () =>
-                          post(`/api/awards/${awardId}/categories/${category.id}/vote`, {
-                            nomineeId: nominee.id,
-                          }),
-                        category.iVoted ? "Voto atualizado." : "Voto registrado. Segredo guardado.",
-                      )
-                    }
-                  >
-                    {category.iVoted ? "Votar neste" : "Votar"}
-                  </GoldButton>
+                  category.myVoteNomineeId === nominee.id ? (
+                    <GoldButton disabled>Seu voto ✓</GoldButton>
+                  ) : (
+                    <GoldButton
+                      disabled={busy}
+                      onClick={() =>
+                        void act(
+                          () =>
+                            post(`/api/awards/${awardId}/categories/${category.id}/vote`, {
+                              nomineeId: nominee.id,
+                            }),
+                          category.iVoted
+                            ? "Voto mudado. Segredo guardado."
+                            : "Voto registrado. Segredo guardado.",
+                        )
+                      }
+                    >
+                      {category.iVoted ? "Mudar voto pra este" : "Votar"}
+                    </GoldButton>
+                  )
                 ) : null}
                 {isAdmin && !nominee.approved ? (
                   <>

@@ -54,6 +54,7 @@ export interface Category {
   votedMemberIds: string[];
   voteCount: number;
   iVoted: boolean;
+  myVoteNomineeId: string | null;
 }
 
 export interface AwardDetail {

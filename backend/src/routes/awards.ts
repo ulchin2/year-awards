@@ -244,7 +244,7 @@ awardsRouter.get("/:id", optionalAuth, async (req: AuthedRequest, res) => {
             },
             orderBy: { createdAt: "asc" },
           },
-          votes: { select: { voterId: true } },
+          votes: { select: { voterId: true, nomineeId: true } },
         },
         orderBy: { createdAt: "asc" },
       }),
@@ -294,6 +294,9 @@ awardsRouter.get("/:id", optionalAuth, async (req: AuthedRequest, res) => {
           votedMemberIds: members.filter((m) => votedIds.has(m.userId)).map((m) => m.userId),
           voteCount: category.votes.length,
           iVoted: req.userId ? votedIds.has(req.userId) : false,
+          // only ever the requester's own choice, nobody else's
+          myVoteNomineeId:
+            category.votes.find((v) => v.voterId === req.userId)?.nomineeId ?? null,
         };
       }),
     });
