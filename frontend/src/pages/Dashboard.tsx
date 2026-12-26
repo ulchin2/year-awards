@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { api, post, type AwardSummary } from "../lib/api";
 import { useAuth } from "../lib/auth";
-import { Card, Empty, ErrorNote, Field, GhostButton, GoldButton, Loading } from "../components/ui";
+import { Card, Empty, ErrorNote, Field, GhostButton, GoldButton, Loading, BannerImage } from "../components/ui";
 import { ImageUpload } from "../components/ImageUpload";
 
 function AwardCard({ award }: { award: AwardSummary }) {
@@ -10,7 +10,7 @@ function AwardCard({ award }: { award: AwardSummary }) {
     <Link to={`/awards/${award.id}`} className="block transition hover:-translate-y-0.5">
       <Card>
         {award.imageUrl ? (
-          <img src={award.imageUrl} alt="" className="mb-4 h-36 w-full rounded-2xl object-cover" />
+          <BannerImage src={award.imageUrl} className="mb-4 h-48 w-full rounded-2xl sm:h-56" />
         ) : (
           <div className="mb-4 flex h-36 items-center justify-center rounded-2xl bg-gradient-to-b from-[#2a2410] to-black text-6xl" aria-hidden>
             🏆

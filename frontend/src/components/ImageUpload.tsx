@@ -44,7 +44,7 @@ export function ImageUpload({
           <img
             src={value}
             alt=""
-            className="h-14 w-14 shrink-0 rounded-xl border border-white/15 object-cover"
+            className="h-24 w-24 shrink-0 rounded-xl border border-white/15 bg-black/40 object-contain"
           />
         ) : null}
         <div className="flex flex-wrap gap-2">

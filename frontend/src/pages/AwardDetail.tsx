@@ -9,7 +9,7 @@ import {
   type Category,
 } from "../lib/api";
 import { useAuth } from "../lib/auth";
-import { Avatar, Card, Empty, ErrorNote, Field, GhostButton, GoldButton, Loading } from "../components/ui";
+import { Avatar, Card, Empty, ErrorNote, Field, GhostButton, GoldButton, Loading, BannerImage } from "../components/ui";
 import { ImageUpload } from "../components/ImageUpload";
 
 export function AwardDetailPage() {
@@ -495,7 +495,7 @@ function CategoryCard({
   return (
     <Card>
       {category.imageUrl ? (
-        <img src={category.imageUrl} alt="" className="mb-4 h-40 w-full rounded-2xl object-cover" />
+        <BannerImage src={category.imageUrl} className="mb-4 h-56 w-full rounded-2xl sm:h-80" />
       ) : null}
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>

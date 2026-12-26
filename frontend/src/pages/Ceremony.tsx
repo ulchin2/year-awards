@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import confetti from "canvas-confetti";
 import { api, patch, type AwardDetail, type Results } from "../lib/api";
-import { Avatar, Card, Empty, ErrorNote, GhostButton, GoldButton, Loading } from "../components/ui";
+import { Avatar, Card, Empty, ErrorNote, GhostButton, GoldButton, Loading, BannerImage } from "../components/ui";
 
 type Phase = "nominees" | "envelope" | "opening" | "revealed" | "done";
 
@@ -203,7 +203,7 @@ export function CeremonyPage() {
                 return (
                   <Card key={cat.id}>
                     {cat.imageUrl ? (
-                      <img src={cat.imageUrl} alt="" className="mb-3 h-28 w-full rounded-2xl object-cover" />
+                      <BannerImage src={cat.imageUrl} className="mb-3 h-36 w-full rounded-2xl" />
                     ) : null}
                     <p className="text-center text-xs uppercase tracking-[0.3em] text-[#d4af37]">{cat.name}</p>
                     {cat.totalVotes === 0 || catWinners.length === 0 ? (
@@ -320,10 +320,9 @@ export function CeremonyPage() {
             ) : phase === "revealed" ? (
               <div key={`revealed-${category.id}`} className="fade-in mt-6 w-full">
                 {category.imageUrl ? (
-                  <img
+                  <BannerImage
                     src={category.imageUrl}
-                    alt=""
-                    className="mx-auto mb-5 h-44 w-full max-w-2xl rounded-3xl object-cover sm:h-56"
+                    className="mx-auto mb-5 h-56 w-full max-w-3xl rounded-3xl sm:h-72"
                   />
                 ) : null}
                 <p className="text-lg uppercase tracking-[0.35em] text-[#d4af37]">{category.name}</p>
@@ -385,10 +384,9 @@ export function CeremonyPage() {
             ) : (
               <div key={`envelope-${category.id}`} className="fade-in mt-6 w-full">
                 {category.imageUrl ? (
-                  <img
+                  <BannerImage
                     src={category.imageUrl}
-                    alt=""
-                    className="mx-auto mb-5 h-44 w-full max-w-2xl rounded-3xl object-cover sm:h-56"
+                    className="mx-auto mb-5 h-56 w-full max-w-3xl rounded-3xl sm:h-72"
                   />
                 ) : null}
                 <h2 className="text-4xl font-bold sm:text-5xl">{category.name}</h2>

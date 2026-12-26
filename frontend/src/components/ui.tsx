@@ -87,3 +87,21 @@ export function Empty({ title, hint }: { title: string; hint?: string }) {
     </div>
   );
 }
+
+/**
+ * Wide banner that never crops the photo: the full image sits contained
+ * over a blurred, darkened copy of itself filling the frame.
+ */
+export function BannerImage({ src, className = "" }: { src: string; className?: string }) {
+  return (
+    <div className={`relative overflow-hidden bg-black/50 ${className}`}>
+      <img
+        src={src}
+        alt=""
+        aria-hidden
+        className="absolute inset-0 h-full w-full scale-110 object-cover opacity-50 blur-xl"
+      />
+      <img src={src} alt="" className="relative h-full w-full object-contain" />
+    </div>
+  );
+}
