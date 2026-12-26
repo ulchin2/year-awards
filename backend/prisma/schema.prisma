@@ -1,0 +1,151 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// role/status are validated strings (ADMIN|PARTICIPANT, OPEN|CLOSED) so the
+// schema stays portable; the API layer enforces the allowed values.
+
+model User {
+  id           String   @id @default(cuid())
+  name         String
+  nickname     String?
+  photoUrl     String?
+  email        String   @unique
+  passwordHash String
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  createdAwards Award[]             @relation("AwardCreator")
+  memberships   AwardMember[]
+  nominations   Nominee[]           @relation("NominatedBy")
+  nomineeOf     Nominee[]           @relation("NomineeUser")
+  supports      NominationSupport[]
+  votes         Vote[]
+}
+
+model Award {
+  id          String   @id @default(cuid())
+  name        String
+  description String?
+  imageUrl    String?
+  year        Int
+  isPublic    Boolean  @default(false)
+  inviteCode  String   @unique
+  creatorId   String
+  creator     User     @relation("AwardCreator", fields: [creatorId], references: [id])
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  members     AwardMember[]
+  categories  Category[]
+  invitations Invitation[]
+  settings    AwardSettings?
+
+  @@index([creatorId])
+}
+
+model AwardMember {
+  id        String   @id @default(cuid())
+  awardId   String
+  userId    String
+  role      String   @default("PARTICIPANT")
+  createdAt DateTime @default(now())
+  award     Award    @relation(fields: [awardId], references: [id], onDelete: Cascade)
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([awardId, userId])
+  @@index([userId])
+}
+
+model Category {
+  id           String   @id @default(cuid())
+  awardId      String
+  name         String
+  description  String?
+  imageUrl     String?
+  nomineeLimit Int      @default(5)
+  status       String   @default("OPEN")
+  approved     Boolean  @default(false)
+  createdById  String
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+  award        Award    @relation(fields: [awardId], references: [id], onDelete: Cascade)
+  nominees     Nominee[]
+  votes        Vote[]
+
+  @@index([awardId])
+}
+
+model Nominee {
+  id            String   @id @default(cuid())
+  categoryId    String
+  userId        String?
+  customName    String?
+  // normalized identity for uniqueness: "user:<id>" or "custom:<lower name>"
+  identityKey   String
+  nominatedById String
+  approved      Boolean  @default(false)
+  createdAt     DateTime @default(now())
+  category      Category @relation(fields: [categoryId], references: [id], onDelete: Cascade)
+  user          User?    @relation("NomineeUser", fields: [userId], references: [id])
+  nominatedBy   User     @relation("NominatedBy", fields: [nominatedById], references: [id])
+  supports      NominationSupport[]
+  votes         Vote[]
+
+  @@unique([categoryId, identityKey])
+  @@index([categoryId])
+}
+
+model NominationSupport {
+  id        String   @id @default(cuid())
+  nomineeId String
+  userId    String
+  createdAt DateTime @default(now())
+  nominee   Nominee  @relation(fields: [nomineeId], references: [id], onDelete: Cascade)
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([nomineeId, userId])
+}
+
+model Vote {
+  id         String   @id @default(cuid())
+  categoryId String
+  voterId    String
+  nomineeId  String
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+  category   Category @relation(fields: [categoryId], references: [id], onDelete: Cascade)
+  voter      User     @relation(fields: [voterId], references: [id], onDelete: Cascade)
+  nominee    Nominee  @relation(fields: [nomineeId], references: [id], onDelete: Cascade)
+
+  // one vote per voter per category; changing a vote updates this row
+  @@unique([categoryId, voterId])
+  @@index([nomineeId])
+}
+
+model Invitation {
+  id        String    @id @default(cuid())
+  awardId   String
+  token     String    @unique
+  expiresAt DateTime?
+  maxUses   Int?
+  uses      Int       @default(0)
+  createdAt DateTime  @default(now())
+  award     Award     @relation(fields: [awardId], references: [id], onDelete: Cascade)
+
+  @@index([awardId])
+}
+
+model AwardSettings {
+  id                    String  @id @default(cuid())
+  awardId               String  @unique
+  hideResultsUntilClose Boolean @default(true)
+  allowCustomNominees   Boolean @default(false)
+  votingOpen            Boolean @default(false)
+  award                 Award   @relation(fields: [awardId], references: [id], onDelete: Cascade)
+}

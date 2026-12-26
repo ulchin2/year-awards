@@ -1,0 +1,13 @@
+services:
+  db:
+    image: postgres:16
+    environment:
+      POSTGRES_USER: yearawards
+      POSTGRES_PASSWORD: yearawards
+      POSTGRES_DB: yearawards
+    ports:
+      - "5432:5432"
+    volumes:
+      - yearawards-db:/var/lib/postgresql/data
+volumes:
+  yearawards-db:

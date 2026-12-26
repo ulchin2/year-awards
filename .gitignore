@@ -1,0 +1,7 @@
+node_modules/
+dist/
+.env
+*.db
+*.db-journal
+backend/prisma/schema.sqlite.prisma
+.DS_Store

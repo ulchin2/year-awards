@@ -1,0 +1,51 @@
+export type Role = "ADMIN" | "PARTICIPANT";
+
+export function isAdmin(role: string | null | undefined): boolean {
+  return role === "ADMIN";
+}
+
+export function canViewAward(isPublic: boolean, role: string | null | undefined): boolean {
+  return isPublic || role === "ADMIN" || role === "PARTICIPANT";
+}
+
+export function nomineeIdentityKey(userId: string | null, customName: string | null): string {
+  if (userId) return `user:${userId}`;
+  return `custom:${(customName ?? "").trim().toLowerCase()}`;
+}
+
+export interface NomineeVotes {
+  nomineeId: string;
+  votes: number;
+}
+
+export interface RankedNominee extends NomineeVotes {
+  percent: number;
+  rank: number;
+  tied: boolean;
+}
+
+/** Rank nominees by votes desc; equal votes share rank and are flagged tied. */
+export function computeResults(entries: NomineeVotes[]): RankedNominee[] {
+  const total = entries.reduce((sum, e) => sum + e.votes, 0);
+  const sorted = [...entries].sort((a, b) => b.votes - a.votes);
+  return sorted.map((entry, index) => {
+    const rank = sorted.findIndex((e) => e.votes === entry.votes) + 1;
+    const tied = sorted.filter((e) => e.votes === entry.votes).length > 1;
+    return {
+      ...entry,
+      percent: total === 0 ? 0 : Math.round((entry.votes / total) * 1000) / 10,
+      rank,
+      tied,
+    };
+  });
+}
+
+export function resultsVisible(
+  hideResultsUntilClose: boolean,
+  votingOpen: boolean,
+  role: string | null | undefined,
+): boolean {
+  if (!hideResultsUntilClose) return true;
+  if (!votingOpen) return true;
+  return isAdmin(role);
+}
