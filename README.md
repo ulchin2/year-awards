@@ -5,6 +5,10 @@ do seu grupo, invente categorias ("maior emocionado do ano", "maior sumido do
 grupo", "NPC do grupo"…), indique os amigos, vote em segredo e revele os
 vencedores um envelope de cada vez, com confete.
 
+**▶ Demo ao vivo:** https://year-awards.onrender.com
+_(plano gratuito: se ninguém acessou nos últimos minutos, o primeiro
+carregamento pode levar uns 30 segundos pra acordar)_
+
 ![Cerimônia do Year Awards revelando o vencedor](docs/screenshots/ceremony.png)
 
 ## Screenshots
