@@ -1,6 +1,6 @@
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
-import { BrowserRouter, Link, Route, Routes } from "react-router-dom";
+import { BrowserRouter, Link, Route, Routes, useLocation } from "react-router-dom";
 import "./index.css";
 import { AuthProvider, useAuth } from "./lib/auth";
 import { DashboardPage } from "./pages/Dashboard";
@@ -40,6 +40,37 @@ function Header() {
   );
 }
 
+function Footer() {
+  const { pathname } = useLocation();
+  // Keep the ceremony/projector screen clean.
+  if (pathname.endsWith("/ceremony")) return null;
+  return (
+    <footer className="px-4 py-10 text-center text-xs text-white/40">
+      <p>Year Awards · a premiação do seu grupo, todo ano</p>
+      <p className="mt-2">
+        Criado por{" "}
+        <a
+          href="https://github.com/ulchin2"
+          target="_blank"
+          rel="noopener noreferrer"
+          className="text-[#f0d98c]/80 underline-offset-2 transition hover:text-[#f0d98c] hover:underline"
+        >
+          Marcus Silva
+        </a>{" "}
+        ·{" "}
+        <a
+          href="https://github.com/ulchin2/year-awards"
+          target="_blank"
+          rel="noopener noreferrer"
+          className="text-[#f0d98c]/80 underline-offset-2 transition hover:text-[#f0d98c] hover:underline"
+        >
+          GitHub
+        </a>
+      </p>
+    </footer>
+  );
+}
+
 function App() {
   return (
     <BrowserRouter>
@@ -65,9 +96,7 @@ function App() {
           }
         />
       </Routes>
-      <footer className="py-10 text-center text-xs text-white/40">
-        Year Awards · a premiação do seu grupo, todo ano
-      </footer>
+      <Footer />
     </BrowserRouter>
   );
 }
