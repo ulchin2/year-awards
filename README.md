@@ -5,6 +5,18 @@ do seu grupo, invente categorias ("maior emocionado do ano", "maior sumido do
 grupo", "NPC do grupo"…), indique os amigos, vote em segredo e revele os
 vencedores um envelope de cada vez, com confete.
 
+![Cerimônia do Year Awards revelando o vencedor](docs/screenshots/ceremony.png)
+
+## Screenshots
+
+| Dashboard | Categorias e votação |
+| --- | --- |
+| ![Dashboard com votações abertas](docs/screenshots/dashboard.png) | ![Categoria com indicados e voto](docs/screenshots/award-voting.png) |
+
+| Cerimônia | No celular |
+| --- | --- |
+| ![Revelação do vencedor na cerimônia](docs/screenshots/ceremony.png) | ![Votação no celular](docs/screenshots/mobile.png) |
+
 ## Stack
 
 - **Frontend:** React + TypeScript + Vite + Tailwind CSS (mobile-first, tema
