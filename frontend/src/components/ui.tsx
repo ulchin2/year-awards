@@ -1,4 +1,5 @@
 import type { ButtonHTMLAttributes, InputHTMLAttributes, ReactNode } from "react";
+import { useTranslation } from "../i18n";
 
 export function GoldButton(props: ButtonHTMLAttributes<HTMLButtonElement>) {
   return (
@@ -75,7 +76,8 @@ export function ErrorNote({ message }: { message: string | null }) {
 }
 
 export function Loading() {
-  return <p className="py-16 text-center text-[#f0d98c]">Preparando o tapete vermelho…</p>;
+  const { t } = useTranslation();
+  return <p className="py-16 text-center text-[#f0d98c]">{t("common.loading")}</p>;
 }
 
 export function Empty({ title, hint }: { title: string; hint?: string }) {

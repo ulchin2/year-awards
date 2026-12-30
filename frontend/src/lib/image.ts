@@ -1,13 +1,15 @@
+import { getStoredLocale, translate } from "../i18n";
+
 /**
  * Resize an uploaded photo in the browser and return it as a JPEG data URL.
  * Keeps uploads small enough to store in Postgres and send as JSON.
  */
 export async function fileToDataUrl(file: File, maxDimension = 800): Promise<string> {
   if (!file.type.startsWith("image/")) {
-    throw new Error("Escolha um arquivo de imagem.");
+    throw new Error(translate(getStoredLocale(), "image.chooseImage"));
   }
   if (file.size > 15 * 1024 * 1024) {
-    throw new Error("Essa foto é muito grande. Escolha uma de até 15 MB.");
+    throw new Error(translate(getStoredLocale(), "image.tooLarge"));
   }
   const source = await decode(file);
   try {
@@ -16,7 +18,7 @@ export async function fileToDataUrl(file: File, maxDimension = 800): Promise<str
     canvas.width = Math.max(1, Math.round(source.width * scale));
     canvas.height = Math.max(1, Math.round(source.height * scale));
     const context = canvas.getContext("2d");
-    if (!context) throw new Error("Não consegui processar essa imagem.");
+    if (!context) throw new Error(translate(getStoredLocale(), "image.processError"));
     context.fillStyle = "#14141c";
     context.fillRect(0, 0, canvas.width, canvas.height);
     context.drawImage(source, 0, 0, canvas.width, canvas.height);
@@ -37,7 +39,7 @@ async function decode(file: File): Promise<ImageBitmap | HTMLImageElement> {
   return new Promise<HTMLImageElement>((resolve, reject) => {
     const img = new Image();
     img.onload = () => resolve(img);
-    img.onerror = () => reject(new Error("Não consegui ler essa imagem."));
+    img.onerror = () => reject(new Error(translate(getStoredLocale(), "image.readError")));
     img.src = objectUrl;
   });
 }

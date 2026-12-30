@@ -11,8 +11,10 @@ import {
 import { useAuth } from "../lib/auth";
 import { Avatar, Card, Empty, ErrorNote, Field, GhostButton, GoldButton, Loading, BannerImage } from "../components/ui";
 import { ImageUpload } from "../components/ImageUpload";
+import { useTranslation } from "../i18n";
 
 export function AwardDetailPage() {
+  const { t, formatNumber, formatDateTime } = useTranslation();
   const { id } = useParams<{ id: string }>();
   const { user } = useAuth();
   const [data, setData] = useState<AwardDetailData | null>(null);
@@ -24,7 +26,7 @@ export function AwardDetailPage() {
     try {
       setData(await api<AwardDetailData>(`/api/awards/${id}`));
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Erro ao carregar.");
+      setError(err instanceof Error ? err.message : t("common.loadError"));
     }
   }, [id]);
 
@@ -41,7 +43,7 @@ export function AwardDetailPage() {
       setNotice(success);
       await load();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Algo deu errado.");
+      setError(err instanceof Error ? err.message : t("common.genericError"));
     } finally {
       setBusy(false);
     }
@@ -68,29 +70,29 @@ export function AwardDetailPage() {
     <main className="mx-auto max-w-5xl px-4 py-10">
       <header className="text-center">
         <p className="text-xs uppercase tracking-[0.4em] text-[#d4af37]">
-          {award.year} · {award.isPublic ? "pública" : "privada"}
-          {isMember ? (votingOpen ? " · votação aberta" : " · votação fechada") : ""}
+          {award.year} · {award.isPublic ? t("award.public") : t("award.private")}
+          {isMember ? (votingOpen ? ` · ${t("award.votingOpen")}` : ` · ${t("award.votingClosed")}`) : ""}
           {award.settings?.votingClosesAt
-            ? ` · até ${new Date(award.settings.votingClosesAt).toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" })}`
+            ? ` · ${t("award.until", { date: formatDateTime(new Date(award.settings.votingClosesAt)) })}`
             : ""}
         </p>
         <h1 className="gold-text mt-2 text-5xl font-bold">{award.name}</h1>
         {award.description ? <p className="mx-auto mt-3 max-w-xl text-white/70">{award.description}</p> : null}
         <div className="mt-6 flex flex-wrap justify-center gap-3">
           <Link to={`/awards/${award.id}/ceremony`}>
-            <GoldButton>Cerimônia e resultados</GoldButton>
+            <GoldButton>{t("award.ceremonyResults")}</GoldButton>
           </Link>
           {!isMember && user ? (
             <GhostButton
               disabled={busy}
               onClick={() =>
                 void act(async () => {
-                  if (!award.inviteCode) throw new Error("Peça um código de convite ao administrador.");
+                  if (!award.inviteCode) throw new Error(t("award.askInvite"));
                   await post("/api/awards/join", { code: award.inviteCode });
-                }, "Você entrou na premiação.")
+                }, t("award.joined"))
               }
             >
-              Participar
+              {t("award.participate")}
             </GhostButton>
           ) : null}
         </div>
@@ -106,19 +108,19 @@ export function AwardDetailPage() {
       {isMember && inviteLink ? (
         <section className="mt-8">
           <Card>
-            <h2 className="text-xl font-bold">Convite</h2>
+            <h2 className="text-xl font-bold">{t("award.invite")}</h2>
             <p className="mt-2 text-sm text-white/65">
-              Código: <span className="font-mono text-[#f0d98c]">{award.inviteCode}</span>
+              {t("award.code")} <span className="font-mono text-[#f0d98c]">{award.inviteCode}</span>
             </p>
             <p className="mt-1 break-all text-sm text-white/65">{inviteLink}</p>
             <div className="mt-3 flex flex-wrap gap-2">
               <GhostButton
                 onClick={() => {
                   void navigator.clipboard.writeText(inviteLink);
-                  setNotice("Link de convite copiado.");
+                  setNotice(t("award.inviteCopied"));
                 }}
               >
-                Copiar link
+                {t("award.copyLink")}
               </GhostButton>
               {isAdmin ? (
                 <GhostButton
@@ -132,10 +134,10 @@ export function AwardDetailPage() {
                       await navigator.clipboard.writeText(
                         `${window.location.origin}/join/${result.invitation.token}`,
                       );
-                    }, "Convite temporário criado e link copiado (vale 30 dias).")
+                    }, t("award.tempInviteCreated"))
                   }
                 >
-                  Criar convite temporário
+                  {t("award.createTempInvite")}
                 </GhostButton>
               ) : null}
               {isAdmin ? (
@@ -144,18 +146,18 @@ export function AwardDetailPage() {
                   onClick={() => {
                     if (
                       !window.confirm(
-                        "Trocar o código de convite? Os links já compartilhados param de funcionar.",
+                        t("award.rotateConfirm"),
                       )
                     ) {
                       return;
                     }
                     void act(
                       () => post(`/api/awards/${award.id}/invite-code/rotate`, {}),
-                      "Código de convite trocado. Compartilhe o novo link.",
+                      t("award.rotated"),
                     );
                   }}
                 >
-                  Trocar código de convite
+                  {t("award.rotateCode")}
                 </GhostButton>
               ) : null}
             </div>
@@ -174,7 +176,7 @@ export function AwardDetailPage() {
       ) : null}
 
       <section className="mt-10">
-        <h2 className="text-2xl font-bold">Participantes ({members.length})</h2>
+        <h2 className="text-2xl font-bold">{t("award.participants", { count: formatNumber(members.length) })}</h2>
         <div className="mt-4 grid gap-3 sm:grid-cols-2">
           {members.map((member) => (
             <Card key={member.memberId}>
@@ -183,10 +185,10 @@ export function AwardDetailPage() {
                 <div className="min-w-0 flex-1">
                   <p className="truncate font-bold">{member.nickname || member.name}</p>
                   <p className="text-sm text-white/60">
-                    {member.role === "ADMIN" ? "Administrador" : "Participante"}
-                    {member.id === user?.id ? " · você" : ""}
+                    {member.role === "ADMIN" ? t("award.admin") : t("award.participant")}
+                    {member.id === user?.id ? ` · ${t("award.you")}` : ""}
                     {member.canCreateCategories && member.role !== "ADMIN"
-                      ? " · pode criar categorias"
+                      ? ` · ${t("award.canCreateCategories")}`
                       : ""}
                   </p>
                 </div>
@@ -200,12 +202,12 @@ export function AwardDetailPage() {
                             canCreateCategories: !member.canCreateCategories,
                           }),
                         member.canCreateCategories
-                          ? "Permissão de criar categorias retirada."
-                          : "Permissão de criar categorias concedida.",
+                          ? t("award.permissionRevoked")
+                          : t("award.permissionGranted"),
                       )
                     }
                   >
-                    Criar categorias: {member.canCreateCategories ? "sim" : "não"}
+                    {t("award.createCategoriesPermission", { value: member.canCreateCategories ? t("common.yes") : t("common.no") })}
                   </GhostButton>
                 ) : null}
                 {isAdmin && member.id !== award.creatorId ? (
@@ -214,11 +216,11 @@ export function AwardDetailPage() {
                     onClick={() =>
                       void act(
                         () => del(`/api/awards/${award.id}/members/${member.id}`),
-                        "Participante removido.",
+                        t("award.participantRemoved"),
                       )
                     }
                   >
-                    Remover
+                    {t("common.remove")}
                   </GhostButton>
                 ) : null}
               </div>
@@ -228,7 +230,7 @@ export function AwardDetailPage() {
       </section>
 
       <section className="mt-10">
-        <h2 className="text-2xl font-bold">Categorias</h2>
+        <h2 className="text-2xl font-bold">{t("award.categories")}</h2>
         {isMember ? (
           <SuggestCategory
             awardId={award.id}
@@ -244,8 +246,8 @@ export function AwardDetailPage() {
         {categories.length === 0 ? (
           <div className="mt-4">
             <Empty
-              title="Nenhuma categoria ainda"
-              hint={isMember ? "Sugira a primeira: maior emocionado do ano, maior sumido do grupo…" : "Volte quando as categorias forem anunciadas."}
+              title={t("award.noCategories")}
+              hint={isMember ? t("award.noCategoriesMemberHint") : t("award.noCategoriesVisitorHint")}
             />
           </div>
         ) : (
@@ -286,6 +288,7 @@ function AdminPanel({
   busy: boolean;
   act: Act;
 }) {
+  const { t } = useTranslation();
   const votingOpen = settings?.votingOpen ?? true;
   const [deadline, setDeadline] = useState("");
   useEffect(() => {
@@ -303,37 +306,37 @@ function AdminPanel({
   return (
     <section className="mt-8">
       <Card>
-        <h2 className="text-xl font-bold">Painel do administrador</h2>
+        <h2 className="text-xl font-bold">{t("admin.title")}</h2>
         <div className="mt-4 flex flex-wrap gap-2">
           <GoldButton
             disabled={busy}
             onClick={() =>
-              toggle(votingOpen ? { votingOpen: false } : { votingOpen: true, votingClosesAt: null }, votingOpen ? "Votação encerrada." : "Votação aberta. Que comecem os votos.")
+              toggle(votingOpen ? { votingOpen: false } : { votingOpen: true, votingClosesAt: null }, votingOpen ? t("admin.votingClosedNotice") : t("admin.votingOpenedNotice"))
             }
           >
-            {votingOpen ? "Encerrar votação" : "Abrir votação"}
+            {votingOpen ? t("admin.closeVoting") : t("admin.openVoting")}
           </GoldButton>
           <GhostButton
             disabled={busy}
             onClick={() =>
               toggle(
                 { hideResultsUntilClose: !(settings?.hideResultsUntilClose ?? true) },
-                "Configuração de resultados atualizada.",
+                t("admin.resultsSettingsUpdated"),
               )
             }
           >
-            Resultados ocultos até encerrar: {settings?.hideResultsUntilClose ? "sim" : "não"}
+            {t("admin.hideResults", { value: settings?.hideResultsUntilClose ? t("common.yes") : t("common.no") })}
           </GhostButton>
           <GhostButton
             disabled={busy}
             onClick={() =>
               toggle(
                 { allowCustomNominees: !(settings?.allowCustomNominees ?? false) },
-                "Configuração de indicações atualizada.",
+                t("admin.nomineesSettingsUpdated"),
               )
             }
           >
-            Indicações personalizadas: {settings?.allowCustomNominees ? "sim" : "não"}
+            {t("admin.customNominees", { value: settings?.allowCustomNominees ? t("common.yes") : t("common.no") })}
           </GhostButton>
           <GhostButton
             disabled={busy}
@@ -341,12 +344,12 @@ function AdminPanel({
               toggle(
                 { resultsReleased: !(settings?.resultsReleased ?? false) },
                 settings?.resultsReleased
-                  ? "Resultados ocultados de novo."
-                  : "Resultados liberados pra todo mundo.",
+                  ? t("admin.resultsHiddenAgain")
+                  : t("admin.resultsReleasedNotice"),
               )
             }
           >
-            Resultados liberados: {settings?.resultsReleased ? "sim" : "não"}
+            {t("admin.resultsReleased", { value: settings?.resultsReleased ? t("common.yes") : t("common.no") })}
           </GhostButton>
           <GhostButton
             disabled={busy}
@@ -354,24 +357,24 @@ function AdminPanel({
               toggle(
                 { allCanCreateCategories: !(settings?.allCanCreateCategories ?? false) },
                 settings?.allCanCreateCategories
-                  ? "Agora só quem você autorizar cria categorias direto."
-                  : "Todos podem criar categorias direto.",
+                  ? t("admin.onlyAuthorizedCreate")
+                  : t("admin.everyoneCanCreate"),
               )
             }
           >
-            Todos podem criar categorias: {settings?.allCanCreateCategories ? "sim" : "não"}
+            {t("admin.everyoneCanCreateLabel", { value: settings?.allCanCreateCategories ? t("common.yes") : t("common.no") })}
           </GhostButton>
           <GhostButton
             disabled={busy}
-            onClick={() => toggle({ isPublic: !isPublic }, "Visibilidade atualizada.")}
+            onClick={() => toggle({ isPublic: !isPublic }, t("admin.visibilityUpdated"))}
           >
-            Premiação pública: {isPublic ? "sim" : "não"}
+            {t("admin.publicAward", { value: isPublic ? t("common.yes") : t("common.no") })}
           </GhostButton>
         </div>
         <div className="mt-4 flex flex-wrap items-end gap-2">
           <div className="min-w-56 flex-1">
             <Field
-              label="Votação aberta até (opcional)"
+              label={t("admin.votingUntilOptional")}
               type="datetime-local"
               value={deadline}
               onChange={(e) => setDeadline(e.target.value)}
@@ -382,18 +385,18 @@ function AdminPanel({
             onClick={() =>
               toggle(
                 { votingOpen: true, votingClosesAt: new Date(deadline).toISOString() },
-                "Prazo de votação definido.",
+                t("admin.deadlineSet"),
               )
             }
           >
-            Definir prazo
+            {t("admin.setDeadline")}
           </GhostButton>
           {settings?.votingClosesAt ? (
             <GhostButton
               disabled={busy}
-              onClick={() => toggle({ votingClosesAt: null }, "Prazo removido. A votação fica aberta até você encerrar.")}
+              onClick={() => toggle({ votingClosesAt: null }, t("admin.deadlineRemoved"))}
             >
-              Sem prazo
+              {t("admin.noDeadline")}
             </GhostButton>
           ) : null}
         </div>
@@ -413,6 +416,7 @@ function SuggestCategory({
   busy: boolean;
   act: Act;
 }) {
+  const { t } = useTranslation();
   const [name, setName] = useState("");
   const [description, setDescription] = useState("");
   const [imageUrl, setImageUrl] = useState("");
@@ -429,7 +433,7 @@ function SuggestCategory({
           imageUrl: imageUrl.trim() || undefined,
           nomineeLimit: limit,
         }),
-      canCreateDirectly ? "Categoria criada." : "Categoria sugerida. Aguardando aprovação do administrador.",
+      canCreateDirectly ? t("category.created") : t("category.suggested"),
     );
     setName("");
     setDescription("");
@@ -441,7 +445,7 @@ function SuggestCategory({
     return (
       <div className="mt-4">
         <GhostButton onClick={() => setOpen(true)}>
-          {canCreateDirectly ? "Nova categoria" : "Sugerir categoria"}
+          {canCreateDirectly ? t("category.new") : t("category.suggest")}
         </GhostButton>
       </div>
     );
@@ -450,13 +454,13 @@ function SuggestCategory({
     <form onSubmit={submit} className="mt-4">
       <Card>
         <div className="space-y-3">
-          <Field label="Nome da categoria" required placeholder="Ex.: Maior emocionado do ano 🥹" value={name} onChange={(e) => setName(e.target.value)} />
-          <Field label="Descrição (opcional)" value={description} onChange={(e) => setDescription(e.target.value)} />
-          <ImageUpload label="Foto da categoria (opcional)" value={imageUrl} onChange={setImageUrl} maxDimension={1200} />
-          <Field label="Limite de indicados" type="number" min={2} max={20} value={limit} onChange={(e) => setLimit(Number(e.target.value))} />
+          <Field label={t("category.name")} required placeholder={t("category.namePlaceholder")} value={name} onChange={(e) => setName(e.target.value)} />
+          <Field label={t("common.descriptionOptional")} value={description} onChange={(e) => setDescription(e.target.value)} />
+          <ImageUpload label={t("category.photoOptional")} value={imageUrl} onChange={setImageUrl} maxDimension={1200} />
+          <Field label={t("category.nomineeLimit")} type="number" min={2} max={20} value={limit} onChange={(e) => setLimit(Number(e.target.value))} />
           <div className="flex gap-2">
-            <GoldButton type="submit" disabled={busy}>{canCreateDirectly ? "Criar" : "Enviar sugestão"}</GoldButton>
-            <GhostButton type="button" onClick={() => setOpen(false)}>Cancelar</GhostButton>
+            <GoldButton type="submit" disabled={busy}>{canCreateDirectly ? t("category.create") : t("category.sendSuggestion")}</GoldButton>
+            <GhostButton type="button" onClick={() => setOpen(false)}>{t("common.cancel")}</GhostButton>
           </div>
         </div>
       </Card>
@@ -485,6 +489,7 @@ function CategoryCard({
   busy: boolean;
   act: Act;
 }) {
+  const { t, formatNumber } = useTranslation();
   const [memberId, setMemberId] = useState("");
   const [customName, setCustomName] = useState("");
   const [photoUrl, setPhotoUrl] = useState("");
@@ -514,7 +519,7 @@ function CategoryCard({
           imageUrl: editImageUrl,
           nomineeLimit: editLimit,
         }),
-      "Categoria atualizada.",
+      t("category.updated"),
     );
     setEditing(false);
   }
@@ -530,7 +535,7 @@ function CategoryCard({
           ...(customName.trim() ? { customName: customName.trim() } : { userId: memberId }),
           ...(photoUrl.trim() ? { photoUrl: photoUrl.trim() } : {}),
         }),
-      "Indicação registrada.",
+      t("category.nominationRegistered"),
     );
     setMemberId("");
     setCustomName("");
@@ -548,24 +553,24 @@ function CategoryCard({
           {category.description ? <p className="mt-1 text-sm text-white/65">{category.description}</p> : null}
           <p className="mt-2 text-xs uppercase tracking-widest text-[#d4af37]">
             {!category.approved
-              ? "aguardando aprovação"
+              ? t("category.awaitingApproval")
               : category.status === "OPEN"
-                ? "indicações abertas"
-                : "indicações encerradas"}
-            {` · ${category.nominees.length}/${category.nomineeLimit} indicados`}
-            {` · ${category.voteCount} votos`}
+                ? t("category.nominationsOpen")
+                : t("category.nominationsClosed")}
+            {` · ${t("category.nomineesCount", { count: formatNumber(category.nominees.length), limit: formatNumber(category.nomineeLimit) })}`}
+            {` · ${t("category.votesCount", { count: formatNumber(category.voteCount) })}`}
           </p>
           {category.createdByName ? (
             <p className="mt-1 text-sm text-white/55">
-              Sugerida por <span className="text-[#f0d98c]">{category.createdByName}</span>
-              {!category.approved ? " · aguardando sua aprovação" : ""}
+              {t("category.suggestedBy")} <span className="text-[#f0d98c]">{category.createdByName}</span>
+              {!category.approved ? ` · ${t("category.awaitingYourApproval")}` : ""}
             </p>
           ) : null}
         </div>
         {isAdmin ? (
           <div className="flex flex-wrap gap-2">
             <GhostButton disabled={busy} onClick={openEdit}>
-              Editar
+              {t("common.edit")}
             </GhostButton>
             {!category.approved ? (
               <GoldButton
@@ -573,11 +578,11 @@ function CategoryCard({
                 onClick={() =>
                   void act(
                     () => patch(`/api/awards/${awardId}/categories/${category.id}`, { approved: true }),
-                    "Categoria aprovada.",
+                    t("category.approved"),
                   )
                 }
               >
-                Aprovar
+                {t("category.approve")}
               </GoldButton>
             ) : null}
             <GhostButton
@@ -588,22 +593,22 @@ function CategoryCard({
                     patch(`/api/awards/${awardId}/categories/${category.id}`, {
                       status: category.status === "OPEN" ? "CLOSED" : "OPEN",
                     }),
-                  category.status === "OPEN" ? "Indicações encerradas." : "Indicações reabertas.",
+                  category.status === "OPEN" ? t("category.nominationsClosedNotice") : t("category.nominationsReopenedNotice"),
                 )
               }
             >
-              {category.status === "OPEN" ? "Encerrar indicações" : "Reabrir indicações"}
+              {category.status === "OPEN" ? t("category.closeNominations") : t("category.reopenNominations")}
             </GhostButton>
             <GhostButton
               disabled={busy}
               onClick={() =>
                 void act(
                   () => del(`/api/awards/${awardId}/categories/${category.id}`),
-                  "Categoria excluída.",
+                  t("category.deleted"),
                 )
               }
             >
-              Excluir
+              {t("category.delete")}
             </GhostButton>
           </div>
         ) : null}
@@ -611,19 +616,19 @@ function CategoryCard({
 
       {editing ? (
         <form onSubmit={saveEdit} className="mt-4 space-y-3 rounded-2xl border border-white/10 bg-black/30 p-4">
-          <Field label="Nome da categoria" required value={editName} onChange={(e) => setEditName(e.target.value)} />
-          <Field label="Descrição (opcional)" value={editDescription} onChange={(e) => setEditDescription(e.target.value)} />
-          <ImageUpload label="Foto da categoria (opcional)" value={editImageUrl} onChange={setEditImageUrl} maxDimension={1200} />
-          <Field label="Limite de indicados" type="number" min={2} max={20} value={editLimit} onChange={(e) => setEditLimit(Number(e.target.value))} />
+          <Field label={t("category.name")} required value={editName} onChange={(e) => setEditName(e.target.value)} />
+          <Field label={t("common.descriptionOptional")} value={editDescription} onChange={(e) => setEditDescription(e.target.value)} />
+          <ImageUpload label={t("category.photoOptional")} value={editImageUrl} onChange={setEditImageUrl} maxDimension={1200} />
+          <Field label={t("category.nomineeLimit")} type="number" min={2} max={20} value={editLimit} onChange={(e) => setEditLimit(Number(e.target.value))} />
           <div className="flex gap-2">
-            <GoldButton type="submit" disabled={busy || !editName.trim()}>Salvar</GoldButton>
-            <GhostButton type="button" onClick={() => setEditing(false)}>Cancelar</GhostButton>
+            <GoldButton type="submit" disabled={busy || !editName.trim()}>{t("common.save")}</GoldButton>
+            <GhostButton type="button" onClick={() => setEditing(false)}>{t("common.cancel")}</GhostButton>
           </div>
         </form>
       ) : null}
 
       {category.nominees.length === 0 ? (
-        <p className="mt-4 text-sm text-white/60">Nenhum indicado ainda.</p>
+        <p className="mt-4 text-sm text-white/60">{t("category.noNominees")}</p>
       ) : (
         <ul className="mt-4 grid gap-3 sm:grid-cols-2">
           {category.nominees.map((nominee) => (
@@ -633,14 +638,14 @@ function CategoryCard({
                 <div className="min-w-0 flex-1">
                   <p className="truncate font-bold">{nominee.displayName}</p>
                   <p className="text-xs text-white/55">
-                    indicado por {nominee.nominatedBy.name}
+                    {t("category.nominatedBy", { name: nominee.nominatedBy.name })}
                   </p>
                 </div>
               </div>
               <div className="mt-3 flex flex-wrap gap-2">
                 {isMember && nominee.approved && votingOpen ? (
                   category.myVoteNomineeId === nominee.id ? (
-                    <GoldButton disabled>Seu voto ✓</GoldButton>
+                    <GoldButton disabled>{t("category.yourVote")}</GoldButton>
                   ) : (
                     <GoldButton
                       disabled={busy}
@@ -651,12 +656,12 @@ function CategoryCard({
                               nomineeId: nominee.id,
                             }),
                           category.iVoted
-                            ? "Voto mudado. Segredo guardado."
-                            : "Voto registrado. Segredo guardado.",
+                            ? t("category.voteChanged")
+                            : t("category.voteRegistered"),
                         )
                       }
                     >
-                      {category.iVoted ? "Mudar voto pra este" : "Votar"}
+                      {category.iVoted ? t("category.changeVote") : t("category.vote")}
                     </GoldButton>
                   )
                 ) : null}
@@ -668,28 +673,28 @@ function CategoryCard({
                       setNomineePhoto(nominee.photoUrl ?? "");
                     }}
                   >
-                    Editar foto
+                    {t("category.editPhoto")}
                   </GhostButton>
                 ) : null}
                 {isAdmin ? (
                   <GhostButton
                     disabled={busy}
                     onClick={() => {
-                      if (!window.confirm(`Remover a indicação de ${nominee.displayName ?? "indicado"}?`)) return;
+                      if (!window.confirm(t("category.removeNominationConfirm", { name: nominee.displayName ?? t("category.nomineeFallback") }))) return;
                       void act(
                         () => patch(`/api/awards/${awardId}/nominees/${nominee.id}`, { approved: false }),
-                        "Indicação removida.",
+                        t("category.nominationRemoved"),
                       );
                     }}
                   >
-                    Remover
+                    {t("common.remove")}
                   </GhostButton>
                 ) : null}
               </div>
               {isAdmin && editingNomineeId === nominee.id ? (
                 <div className="mt-3 space-y-3 rounded-2xl border border-white/10 bg-black/30 p-3">
                   <ImageUpload
-                    label={`Foto de ${nominee.displayName ?? "indicado"} (vale pra todas as categorias)`}
+                    label={t("category.photoForAll", { name: nominee.displayName ?? t("category.nomineeFallback") })}
                     value={nomineePhoto}
                     onChange={setNomineePhoto}
                   />
@@ -702,14 +707,14 @@ function CategoryCard({
                             patch(`/api/awards/${awardId}/nominees/${nominee.id}`, {
                               photoUrl: nomineePhoto,
                             }),
-                          "Foto atualizada em todas as categorias.",
+                          t("category.photoUpdated"),
                         ).then(() => setEditingNomineeId(null))
                       }
                     >
-                      Salvar foto
+                      {t("category.savePhoto")}
                     </GoldButton>
                     <GhostButton disabled={busy} onClick={() => setEditingNomineeId(null)}>
-                      Cancelar
+                      {t("common.cancel")}
                     </GhostButton>
                   </div>
                 </div>
@@ -721,10 +726,8 @@ function CategoryCard({
 
       {isMember && category.approved && !votingOpen && category.nominees.length > 0 ? (
         <p className="mt-4 rounded-xl border border-[#d4af37]/30 bg-[#2a2410]/50 px-4 py-3 text-sm text-[#f0d98c]">
-          A votação está fechada, por isso não há botão de votar aqui.
-          {isAdmin
-            ? " Abra em \u201cPainel do administrador\u201d, no topo desta página."
-            : " O administrador abre quando as indicações terminarem."}
+          {t("category.votingClosedNote")}
+          {isAdmin ? t("category.votingClosedAdmin") : t("category.votingClosedMember")}
         </p>
       ) : null}
 
@@ -735,9 +738,9 @@ function CategoryCard({
             value={memberId}
             onChange={(e) => setMemberId(e.target.value)}
             className="flex-1 rounded-xl border border-white/15 bg-black/40 px-4 py-2.5"
-            aria-label="Indicar membro do grupo"
+            aria-label={t("category.nominateMember")}
           >
-            <option value="">Indicar membro do grupo…</option>
+            <option value="">{t("category.nominateMemberPlaceholder")}</option>
             {members.map((member) => (
               <option key={member.id} value={member.id}>
                 {member.nickname || member.name}
@@ -748,24 +751,28 @@ function CategoryCard({
             <input
               value={customName}
               onChange={(e) => setCustomName(e.target.value)}
-              placeholder="ou nome personalizado"
+              placeholder={t("category.customNamePlaceholder")}
               className="flex-1 rounded-xl border border-white/15 bg-black/40 px-4 py-2.5 placeholder:text-white/30"
             />
           ) : null}
           <GhostButton type="submit" disabled={busy || (!memberId && !customName.trim())}>
-            Indicar
+            {t("category.nominate")}
           </GhostButton>
           </div>
-          <ImageUpload label="Foto do indicado (opcional)" value={photoUrl} onChange={setPhotoUrl} />
+          <ImageUpload label={t("category.nomineePhotoOptional")} value={photoUrl} onChange={setPhotoUrl} />
         </form>
       ) : null}
 
       {votingOpen || category.voteCount > 0 ? (
         <p className="mt-4 text-sm text-white/60">
-          {category.iVoted ? "Você já votou nesta categoria. " : ""}
+          {category.iVoted ? t("category.youVoted") : ""}
           {votedNames.length > 0
-            ? `Já votaram: ${votedNames.join(", ")} (${votedNames.length}/${members.length}).`
-            : "Ninguém votou ainda nesta categoria."}
+            ? t("category.alreadyVoted", {
+                names: votedNames.join(", "),
+                count: formatNumber(votedNames.length),
+                total: formatNumber(members.length),
+              })
+            : t("category.nobodyVoted")}
         </p>
       ) : null}
     </Card>

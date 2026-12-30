@@ -1,6 +1,7 @@
 import { useRef, useState } from "react";
 import { fileToDataUrl } from "../lib/image";
 import { GhostButton } from "./ui";
+import { useTranslation } from "../i18n";
 
 /**
  * Photo picker: upload from the device (resized in the browser) or paste
@@ -17,6 +18,7 @@ export function ImageUpload({
   onChange: (value: string) => void;
   maxDimension?: number;
 }) {
+  const { t } = useTranslation();
   const inputRef = useRef<HTMLInputElement>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -29,7 +31,7 @@ export function ImageUpload({
     try {
       onChange(await fileToDataUrl(file, maxDimension));
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Não consegui usar essa foto.");
+      setError(err instanceof Error ? err.message : t("image.error"));
     } finally {
       setBusy(false);
       if (inputRef.current) inputRef.current.value = "";
@@ -49,11 +51,11 @@ export function ImageUpload({
         ) : null}
         <div className="flex flex-wrap gap-2">
           <GhostButton type="button" disabled={busy} onClick={() => inputRef.current?.click()}>
-            {busy ? "Processando…" : value ? "Trocar foto" : "Enviar foto"}
+            {busy ? t("image.processing") : value ? t("image.changePhoto") : t("image.uploadPhoto")}
           </GhostButton>
           {value ? (
             <GhostButton type="button" disabled={busy} onClick={() => onChange("")}>
-              Remover
+              {t("common.remove")}
             </GhostButton>
           ) : null}
         </div>
@@ -70,8 +72,8 @@ export function ImageUpload({
         type="url"
         value={isUpload ? "" : value}
         onChange={(e) => onChange(e.target.value)}
-        placeholder={isUpload ? "Foto enviada do aparelho" : "ou cole uma URL https://…"}
-        aria-label={`${label} por URL`}
+        placeholder={isUpload ? t("image.uploadedPlaceholder") : t("image.urlPlaceholder")}
+        aria-label={t("image.urlLabel", { label })}
         className="mt-2 w-full rounded-xl border border-white/15 bg-black/40 px-4 py-2.5 text-[#f5efe0] outline-none placeholder:text-white/30 focus:border-[#d4af37]"
       />
       {error ? <p className="mt-1 text-sm text-red-300">{error}</p> : null}

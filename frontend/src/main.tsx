@@ -9,9 +9,12 @@ import { AwardDetailPage } from "./pages/AwardDetail";
 import { CeremonyPage } from "./pages/Ceremony";
 import { ProfilePage } from "./pages/Profile";
 import { JoinPage } from "./pages/Join";
+import { I18nProvider, LanguageSwitcher, useTranslation } from "./i18n";
 
 function Header() {
   const { user, logout } = useAuth();
+  const { pathname } = useLocation();
+  const { t } = useTranslation();
   return (
     <header className="border-b border-[#d4af37]/25 bg-black/50 backdrop-blur">
       <div className="mx-auto flex max-w-5xl items-center justify-between px-4 py-3">
@@ -19,19 +22,21 @@ function Header() {
           🏆 Year Awards
         </Link>
         <nav className="flex items-center gap-4 text-sm">
+          {/* Keep the ceremony/projector screen clean. */}
+          {pathname.endsWith("/ceremony") ? null : <LanguageSwitcher />}
           {user ? (
             <>
               <Link to="/profile" className="text-[#f0d98c]">
                 {user.nickname || user.name}
               </Link>
               <button type="button" onClick={() => void logout()} className="text-white/70 hover:text-white">
-                Sair
+                {t("header.logout")}
               </button>
             </>
           ) : (
             <>
-              <Link to="/login" className="text-[#f0d98c]">Entrar</Link>
-              <Link to="/register" className="text-white/70 hover:text-white">Criar conta</Link>
+              <Link to="/login" className="text-[#f0d98c]">{t("header.login")}</Link>
+              <Link to="/register" className="text-white/70 hover:text-white">{t("header.createAccount")}</Link>
             </>
           )}
         </nav>
@@ -42,13 +47,14 @@ function Header() {
 
 function Footer() {
   const { pathname } = useLocation();
+  const { t } = useTranslation();
   // Keep the ceremony/projector screen clean.
   if (pathname.endsWith("/ceremony")) return null;
   return (
     <footer className="px-4 py-10 text-center text-xs text-white/40">
-      <p>Year Awards · a premiação do seu grupo, todo ano</p>
+      <p>{t("footer.tagline")}</p>
       <p className="mt-2">
-        Criado por{" "}
+        {t("footer.createdBy")}{" "}
         <a
           href="https://github.com/ulchin2"
           target="_blank"
@@ -71,6 +77,19 @@ function Footer() {
   );
 }
 
+function NotFoundPage() {
+  const { t } = useTranslation();
+  return (
+    <main className="mx-auto max-w-md px-4 py-20 text-center">
+      <p className="text-5xl" aria-hidden>🏆</p>
+      <h1 className="mt-4 text-3xl font-bold">{t("notFound.title")}</h1>
+      <Link to="/" className="mt-4 inline-block text-[#f0d98c] underline">
+        {t("notFound.back")}
+      </Link>
+    </main>
+  );
+}
+
 function App() {
   return (
     <BrowserRouter>
@@ -83,18 +102,7 @@ function App() {
         <Route path="/join/:code" element={<JoinPage />} />
         <Route path="/awards/:id" element={<AwardDetailPage />} />
         <Route path="/awards/:id/ceremony" element={<CeremonyPage />} />
-        <Route
-          path="*"
-          element={
-            <main className="mx-auto max-w-md px-4 py-20 text-center">
-              <p className="text-5xl" aria-hidden>🏆</p>
-              <h1 className="mt-4 text-3xl font-bold">Página não encontrada</h1>
-              <Link to="/" className="mt-4 inline-block text-[#f0d98c] underline">
-                Voltar ao início
-              </Link>
-            </main>
-          }
-        />
+        <Route path="*" element={<NotFoundPage />} />
       </Routes>
       <Footer />
     </BrowserRouter>
@@ -103,8 +111,10 @@ function App() {
 
 createRoot(document.getElementById("root") as HTMLElement).render(
   <StrictMode>
-    <AuthProvider>
-      <App />
-    </AuthProvider>
+    <I18nProvider>
+      <AuthProvider>
+        <App />
+      </AuthProvider>
+    </I18nProvider>
   </StrictMode>,
 );

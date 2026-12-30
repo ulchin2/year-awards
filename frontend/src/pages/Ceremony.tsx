@@ -3,6 +3,7 @@ import { Link, useParams } from "react-router-dom";
 import confetti from "canvas-confetti";
 import { api, patch, type AwardDetail, type Results } from "../lib/api";
 import { Avatar, Card, Empty, ErrorNote, GhostButton, GoldButton, Loading, BannerImage } from "../components/ui";
+import { useTranslation } from "../i18n";
 
 type Phase = "nominees" | "envelope" | "opening" | "revealed" | "done";
 
@@ -46,6 +47,7 @@ function fanfare() {
 }
 
 export function CeremonyPage() {
+  const { t, formatNumber } = useTranslation();
   const { id } = useParams<{ id: string }>();
   const [results, setResults] = useState<Results | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -64,7 +66,7 @@ export function CeremonyPage() {
     api<Results>(`/api/awards/${id}/results`)
       .then(setResults)
       .catch((err: unknown) =>
-        setError(err instanceof Error ? err.message : "Erro ao carregar resultados."),
+        setError(err instanceof Error ? err.message : t("ceremony.loadError")),
       );
   }, [id]);
 
@@ -144,23 +146,23 @@ export function CeremonyPage() {
       />
       <main className="relative mx-auto flex min-h-screen max-w-5xl flex-col px-4 py-8">
         <header className="text-center">
-          <p className="text-xs uppercase tracking-[0.4em] text-[#d4af37]">Cerimônia de premiação</p>
-          <h1 className="gold-text mt-2 text-5xl font-bold sm:text-6xl">E o prêmio vai para…</h1>
+          <p className="text-xs uppercase tracking-[0.4em] text-[#d4af37]">{t("ceremony.kicker")}</p>
+          <h1 className="gold-text mt-2 text-5xl font-bold sm:text-6xl">{t("ceremony.title")}</h1>
           <div className="mt-4 flex flex-wrap items-center justify-center gap-2 text-sm">
             <Link to={`/awards/${id}`} className="text-[#f0d98c] underline">
-              Voltar para a premiação
+              {t("ceremony.back")}
             </Link>
             <span className="text-white/30">·</span>
             <button type="button" onClick={toggleFullscreen} className="text-[#f0d98c] underline">
-              Tela cheia (projetor)
+              {t("ceremony.fullscreen")}
             </button>
             <span className="text-white/30">·</span>
             <button type="button" onClick={() => setSound(!sound)} className="text-[#f0d98c] underline">
-              Som: {sound ? "ligado" : "desligado"}
+              {t("ceremony.sound", { value: sound ? t("ceremony.soundOn") : t("ceremony.soundOff") })}
             </button>
           </div>
           {results.votingOpen ? (
-            <p className="mt-3 text-white/70">A votação ainda está aberta.</p>
+            <p className="mt-3 text-white/70">{t("ceremony.votingStillOpen")}</p>
           ) : null}
         </header>
 
@@ -169,34 +171,33 @@ export function CeremonyPage() {
             <p className="text-6xl" aria-hidden>
               ✉️
             </p>
-            <h2 className="mt-4 text-3xl font-bold">A cerimônia é conduzida pelo administrador</h2>
+            <h2 className="mt-4 text-3xl font-bold">{t("ceremony.adminOnlyTitle")}</h2>
             <p className="mx-auto mt-3 max-w-md text-lg text-white/70">
-              Só quem administra a premiação abre os envelopes, pra ninguém estragar a surpresa.
-              Acompanhe pela tela do projetor.
+              {t("ceremony.adminOnlyBody")}
             </p>
             <p className="mt-6">
               <Link to={`/awards/${id}`} className="text-[#f0d98c] underline">
-                Voltar para a premiação
+                {t("ceremony.back")}
               </Link>
             </p>
           </div>
         ) : !results.visible ? (
           <div className="mt-10">
             <Empty
-              title="Resultados sob sigilo"
-              hint="O administrador configurou para revelar só depois que a votação encerrar."
+              title={t("ceremony.secretTitle")}
+              hint={t("ceremony.secretHint")}
             />
           </div>
         ) : categories.length === 0 ? (
           <div className="mt-10">
             <Empty
-              title="Nenhuma categoria aprovada ainda"
-              hint="Os vencedores aparecem aqui depois das indicações e da votação."
+              title={t("ceremony.noCategoriesTitle")}
+              hint={t("ceremony.noCategoriesHint")}
             />
           </div>
         ) : phase === "done" ? (
           <section className="fade-in mt-10 flex-1">
-            <h2 className="text-center text-3xl font-bold">Todos os vencedores 🏆</h2>
+            <h2 className="text-center text-3xl font-bold">{t("ceremony.allWinners")}</h2>
             <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
               {categories.map((cat) => {
                 const catWinners = cat.nominees.filter((n) => n.rank === 1);
@@ -207,7 +208,7 @@ export function CeremonyPage() {
                     ) : null}
                     <p className="text-center text-xs uppercase tracking-[0.3em] text-[#d4af37]">{cat.name}</p>
                     {cat.totalVotes === 0 || catWinners.length === 0 ? (
-                      <p className="mt-3 text-center text-white/60">Sem votos</p>
+                      <p className="mt-3 text-center text-white/60">{t("ceremony.noVotes")}</p>
                     ) : (
                       catWinners.map((winner) => (
                         <div key={winner.id} className="mt-3 text-center">
@@ -216,7 +217,10 @@ export function CeremonyPage() {
                           </div>
                           <p className="gold-text mt-2 text-2xl font-bold">{winner.displayName}</p>
                           <p className="text-sm text-white/60">
-                            {winner.votes} votos · {winner.percent}%
+                            {t("ceremony.votesPercent", {
+                              votes: formatNumber(winner.votes ?? 0),
+                              percent: formatNumber(winner.percent ?? 0),
+                            })}
                           </p>
                         </div>
                       ))
@@ -226,9 +230,9 @@ export function CeremonyPage() {
               })}
             </div>
             <div className="mt-10 text-center">
-              <p className="text-xl">Fim da cerimônia. Até o ano que vem. 🏆</p>
+              <p className="text-xl">{t("ceremony.end")}</p>
               {results.resultsReleased || released ? (
-                <p className="mt-3 text-[#f0d98c]">Resultados liberados pra todo mundo ✓</p>
+                <p className="mt-3 text-[#f0d98c]">{t("ceremony.released")}</p>
               ) : (
                 <div className="mt-4">
                   <GoldButton
@@ -238,7 +242,7 @@ export function CeremonyPage() {
                         .catch(() => undefined);
                     }}
                   >
-                    Liberar resultados pra todo mundo
+                    {t("ceremony.releaseResults")}
                   </GoldButton>
                 </div>
               )}
@@ -250,7 +254,7 @@ export function CeremonyPage() {
                     setPhase("nominees");
                   }}
                 >
-                  Recomeçar a revelação
+                  {t("ceremony.restart")}
                 </GhostButton>
               </div>
             </div>
@@ -258,7 +262,7 @@ export function CeremonyPage() {
         ) : category ? (
           <section className="mt-8 flex flex-1 flex-col items-center justify-center text-center">
             <p className="text-sm uppercase tracking-[0.35em] text-white/50">
-              Categoria {index + 1} de {categories.length}
+              {t("ceremony.categoryProgress", { current: formatNumber(index + 1), total: formatNumber(categories.length) })}
             </p>
             <div className="mt-3 flex gap-1.5" aria-hidden>
               {categories.map((cat, i) => (
@@ -272,12 +276,12 @@ export function CeremonyPage() {
             {phase === "nominees" ? (
               <div key={`nominees-${category.id}-${nomineeIndex}`} className="fade-in mt-6 w-full">
                 <p className="text-lg uppercase tracking-[0.35em] text-[#d4af37]">{category.name}</p>
-                <h2 className="mt-2 text-4xl font-bold sm:text-5xl">Os indicados são…</h2>
+                <h2 className="mt-2 text-4xl font-bold sm:text-5xl">{t("ceremony.nomineesAre")}</h2>
                 {category.nominees.length === 0 ? (
                   <>
-                    <p className="mt-10 text-2xl text-white/70">Nenhum indicado nesta categoria.</p>
+                    <p className="mt-10 text-2xl text-white/70">{t("ceremony.noNominees")}</p>
                     <div className="mt-10">
-                      <GoldButton onClick={() => setPhase("envelope")}>Ir pro envelope</GoldButton>
+                      <GoldButton onClick={() => setPhase("envelope")}>{t("ceremony.goEnvelope")}</GoldButton>
                     </div>
                   </>
                 ) : (
@@ -300,18 +304,18 @@ export function CeremonyPage() {
                           )}
                           <p className="gold-text mt-6 text-5xl font-bold sm:text-6xl">{nominee.displayName}</p>
                           <p className="mt-3 text-lg text-white/60">
-                            Indicado {nomineeIndex + 1} de {category.nominees.length}
+                            {t("ceremony.nomineeProgress", { current: formatNumber(nomineeIndex + 1), total: formatNumber(category.nominees.length) })}
                           </p>
                         </div>
                         <div className="mt-10 flex flex-wrap items-center justify-center gap-3">
                           <GoldButton onClick={advance}>
-                            {last ? "Ir pro envelope" : "Próximo indicado"}
+                            {last ? t("ceremony.goEnvelope") : t("ceremony.nextNominee")}
                           </GoldButton>
                           {!last ? (
-                            <GhostButton onClick={() => setPhase("envelope")}>Pular indicados</GhostButton>
+                            <GhostButton onClick={() => setPhase("envelope")}>{t("ceremony.skipNominees")}</GhostButton>
                           ) : null}
                         </div>
-                        <p className="mt-4 text-sm text-white/40">Espaço ou clique avança</p>
+                        <p className="mt-4 text-sm text-white/40">{t("ceremony.advanceHint")}</p>
                       </>
                     );
                   })()
@@ -327,9 +331,7 @@ export function CeremonyPage() {
                 ) : null}
                 <p className="text-lg uppercase tracking-[0.35em] text-[#d4af37]">{category.name}</p>
                 {category.totalVotes === 0 || winners.length === 0 ? (
-                  <p className="mt-8 text-2xl text-white/70">
-                    Nenhum voto nesta categoria. O prêmio fica no cofre.
-                  </p>
+                  <p className="mt-8 text-2xl text-white/70">{t("ceremony.noVotesVault")}</p>
                 ) : (
                   <>
                     <div className="mt-6 flex flex-wrap items-start justify-center gap-10">
@@ -351,8 +353,11 @@ export function CeremonyPage() {
                           </p>
                           <p className="gold-text mt-1 text-5xl font-bold sm:text-6xl">{winner.displayName}</p>
                           <p className="mt-2 text-lg text-white/70">
-                            {winner.votes} votos · {winner.percent}%
-                            {winner.tied ? " · empate" : ""}
+                            {t("ceremony.votesPercent", {
+                              votes: formatNumber(winner.votes ?? 0),
+                              percent: formatNumber(winner.percent ?? 0),
+                            })}
+                            {winner.tied ? ` · ${t("ceremony.tie")}` : ""}
                           </p>
                         </div>
                       ))}
@@ -365,10 +370,13 @@ export function CeremonyPage() {
                         >
                           <span>
                             {nominee.rank}º {nominee.displayName}
-                            {nominee.tied ? " (empatado)" : ""}
+                            {nominee.tied ? ` ${t("ceremony.tied")}` : ""}
                           </span>
                           <span className="text-[#f0d98c]">
-                            {nominee.votes} votos · {nominee.percent}%
+                            {t("ceremony.votesPercent", {
+                              votes: formatNumber(nominee.votes ?? 0),
+                              percent: formatNumber(nominee.percent ?? 0),
+                            })}
                           </span>
                         </li>
                       ))}
@@ -377,7 +385,7 @@ export function CeremonyPage() {
                 )}
                 <div className="mt-10">
                   <GoldButton onClick={next}>
-                    {index + 1 >= categories.length ? "Ver todos os vencedores" : "Próxima categoria"}
+                    {index + 1 >= categories.length ? t("ceremony.seeAllWinners") : t("ceremony.nextCategory")}
                   </GoldButton>
                 </div>
               </div>
@@ -399,7 +407,7 @@ export function CeremonyPage() {
                   onClick={openEnvelope}
                   disabled={phase === "opening"}
                   className="group mx-auto mt-12 block cursor-pointer"
-                  aria-label={`Abrir o envelope da categoria ${category.name}`}
+                  aria-label={t("ceremony.openEnvelopeLabel", { name: category.name })}
                 >
                   <div className={phase === "opening" ? "envelope-open" : "envelope-float"}>
                     <div className="relative h-56 w-[22rem] max-w-[90vw] overflow-hidden rounded-3xl border border-[#d4af37]/60 bg-gradient-to-br from-[#2a2410] via-[#1c1c28] to-[#14141c] shadow-[0_24px_60px_rgba(0,0,0,0.6)] transition group-hover:border-[#f6e27a] sm:h-72 sm:w-[36rem]">
@@ -414,10 +422,10 @@ export function CeremonyPage() {
                     </div>
                   </div>
                   <span className="mt-6 inline-block rounded-full bg-gradient-to-b from-[#f6e27a] to-[#b8912a] px-8 py-3 text-lg font-semibold text-black shadow-[0_0_24px_rgba(212,175,55,0.4)] transition group-hover:brightness-110">
-                    {phase === "opening" ? "Abrindo…" : "Abrir o envelope"}
+                    {phase === "opening" ? t("ceremony.opening") : t("ceremony.openEnvelope")}
                   </span>
                 </button>
-                <p className="mt-4 text-sm text-white/40">Espaço ou clique avança · ideal pro projetor em tela cheia</p>
+                <p className="mt-4 text-sm text-white/40">{t("ceremony.projectorHint")}</p>
               </div>
             )}
           </section>

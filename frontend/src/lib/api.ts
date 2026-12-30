@@ -1,3 +1,5 @@
+import { getStoredLocale, translate } from "../i18n";
+
 export interface User {
   id: string;
   name: string;
@@ -117,7 +119,7 @@ export async function api<T>(path: string, options: RequestInit = {}): Promise<T
   });
   const data = (await response.json().catch(() => ({}))) as { error?: string } & T;
   if (!response.ok) {
-    throw new ApiError(data.error ?? "Algo deu errado. Tente de novo.");
+    throw new ApiError(data.error ?? translate(getStoredLocale(), "common.genericRetry"));
   }
   return data;
 }

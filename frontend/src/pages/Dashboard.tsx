@@ -4,8 +4,10 @@ import { api, post, type AwardSummary } from "../lib/api";
 import { useAuth } from "../lib/auth";
 import { Card, Empty, ErrorNote, Field, GhostButton, GoldButton, Loading, BannerImage } from "../components/ui";
 import { ImageUpload } from "../components/ImageUpload";
+import { useTranslation } from "../i18n";
 
 function AwardCard({ award }: { award: AwardSummary }) {
+  const { t, formatNumber } = useTranslation();
   return (
     <Link to={`/awards/${award.id}`} className="block transition hover:-translate-y-0.5">
       <Card>
@@ -20,13 +22,18 @@ function AwardCard({ award }: { award: AwardSummary }) {
         <h3 className="mt-1 text-2xl font-bold">{award.name}</h3>
         {award.description ? <p className="mt-1 line-clamp-2 text-sm text-white/65">{award.description}</p> : null}
         <p className="mt-3 text-sm text-white/60">
-          {award.memberCount} participantes · {award.categoryCount} categorias
-          {award.votingOpen ? " · votação aberta" : ""}
-          {award.myRole === "ADMIN" ? " · você administra" : award.myRole ? " · você participa" : " · pública"}
+          {t("dashboard.participants", { count: formatNumber(award.memberCount) })} ·{" "}
+          {t("dashboard.categories", { count: formatNumber(award.categoryCount) })}
+          {award.votingOpen ? ` · ${t("dashboard.votingOpen")}` : ""}
+          {award.myRole === "ADMIN"
+            ? ` · ${t("dashboard.youAdmin")}`
+            : award.myRole
+              ? ` · ${t("dashboard.youParticipate")}`
+              : ` · ${t("dashboard.public")}`}
         </p>
         {award.pendingCategories + award.pendingNominees > 0 ? (
           <p className="mt-2 text-sm text-[#f0d98c]">
-            Pendências: {award.pendingCategories} categorias, {award.pendingNominees} indicações
+            {t("dashboard.pending", { categories: formatNumber(award.pendingCategories), nominees: formatNumber(award.pendingNominees) })}
           </p>
         ) : null}
       </Card>
@@ -35,6 +42,7 @@ function AwardCard({ award }: { award: AwardSummary }) {
 }
 
 export function DashboardPage() {
+  const { t } = useTranslation();
   const { user } = useAuth();
   const navigate = useNavigate();
   const [awards, setAwards] = useState<AwardSummary[] | null>(null);
@@ -54,7 +62,7 @@ export function DashboardPage() {
       const data = await api<{ awards: AwardSummary[] }>("/api/awards");
       setAwards(data.awards);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Erro ao carregar.");
+      setError(err instanceof Error ? err.message : t("common.loadError"));
     }
   }, []);
 
@@ -77,7 +85,7 @@ export function DashboardPage() {
       });
       navigate(`/awards/${data.award.id}`);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Erro ao criar.");
+      setError(err instanceof Error ? err.message : t("dashboard.createError"));
     } finally {
       setBusy(false);
     }
@@ -91,7 +99,7 @@ export function DashboardPage() {
       const data = await post<{ awardId: string }>("/api/awards/join", { code: joinCode.trim() });
       navigate(`/awards/${data.awardId}`);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Código inválido.");
+      setError(err instanceof Error ? err.message : t("dashboard.invalidCode"));
     } finally {
       setBusy(false);
     }
@@ -104,12 +112,12 @@ export function DashboardPage() {
   return (
     <main className="mx-auto max-w-5xl px-4 py-10">
       <header className="text-center">
-        <p className="text-xs uppercase tracking-[0.4em] text-[#d4af37]">Apresentando</p>
+        <p className="text-xs uppercase tracking-[0.4em] text-[#d4af37]">{t("dashboard.presenting")}</p>
         <h1 className="gold-text mt-2 text-5xl font-bold sm:text-6xl">Year Awards</h1>
         <p className="mt-3 text-white/70">
           {user
-            ? `Boa noite, ${user.nickname || user.name}. A cerimônia do seu grupo começa aqui.`
-            : "Premiações públicas do momento. Entre para criar a sua."}
+            ? t("dashboard.greeting", { name: user.nickname || user.name })
+            : t("dashboard.publicIntro")}
         </p>
       </header>
 
@@ -118,35 +126,35 @@ export function DashboardPage() {
       {user ? (
         <section className="mt-8 grid gap-4 sm:grid-cols-2">
           <Card>
-            <h2 className="text-xl font-bold">Nova premiação</h2>
+            <h2 className="text-xl font-bold">{t("dashboard.newAward")}</h2>
             {showCreate ? (
               <form onSubmit={create} className="mt-4 space-y-3">
-                <Field label="Nome" required placeholder="Ex.: Prêmio do Grupo 2026" value={name} onChange={(e) => setName(e.target.value)} />
-                <Field label="Descrição (opcional)" value={description} onChange={(e) => setDescription(e.target.value)} />
-                <Field label="Ano" type="number" required value={year} onChange={(e) => setYear(Number(e.target.value))} />
-                <ImageUpload label="Foto da premiação (opcional)" value={imageUrl} onChange={setImageUrl} maxDimension={1200} />
-                <Field label="Votação aberta até (opcional)" type="datetime-local" value={votingClosesAt} onChange={(e) => setVotingClosesAt(e.target.value)} />
-                <p className="-mt-1 text-sm text-white/55">A votação já nasce aberta. Sem prazo, você encerra manualmente quando quiser.</p>
+                <Field label={t("common.name")} required placeholder={t("dashboard.namePlaceholder")} value={name} onChange={(e) => setName(e.target.value)} />
+                <Field label={t("common.descriptionOptional")} value={description} onChange={(e) => setDescription(e.target.value)} />
+                <Field label={t("common.year")} type="number" required value={year} onChange={(e) => setYear(Number(e.target.value))} />
+                <ImageUpload label={t("dashboard.photoOptional")} value={imageUrl} onChange={setImageUrl} maxDimension={1200} />
+                <Field label={t("dashboard.votingUntilOptional")} type="datetime-local" value={votingClosesAt} onChange={(e) => setVotingClosesAt(e.target.value)} />
+                <p className="-mt-1 text-sm text-white/55">{t("dashboard.votingHint")}</p>
                 <label className="flex items-center gap-2 text-sm">
                   <input type="checkbox" checked={isPublic} onChange={(e) => setIsPublic(e.target.checked)} />
-                  Premiação pública (visitantes podem ver)
+                  {t("dashboard.publicAward")}
                 </label>
-                <GoldButton type="submit" disabled={busy}>Criar premiação</GoldButton>
+                <GoldButton type="submit" disabled={busy}>{t("dashboard.createAward")}</GoldButton>
               </form>
             ) : (
               <>
-                <p className="mt-2 text-sm text-white/65">Crie categorias, convide os amigos e revele os vencedores.</p>
+                <p className="mt-2 text-sm text-white/65">{t("dashboard.createHint")}</p>
                 <div className="mt-4">
-                  <GoldButton onClick={() => setShowCreate(true)}>Criar premiação</GoldButton>
+                  <GoldButton onClick={() => setShowCreate(true)}>{t("dashboard.createAward")}</GoldButton>
                 </div>
               </>
             )}
           </Card>
           <Card>
-            <h2 className="text-xl font-bold">Entrar com convite</h2>
+            <h2 className="text-xl font-bold">{t("dashboard.joinWithInvite")}</h2>
             <form onSubmit={join} className="mt-4 space-y-3">
-              <Field label="Código de convite" required placeholder="Ex.: AB12CD34" value={joinCode} onChange={(e) => setJoinCode(e.target.value)} />
-              <GhostButton type="submit" disabled={busy}>Entrar na premiação</GhostButton>
+              <Field label={t("dashboard.inviteCode")} required placeholder={t("dashboard.invitePlaceholder")} value={joinCode} onChange={(e) => setJoinCode(e.target.value)} />
+              <GhostButton type="submit" disabled={busy}>{t("dashboard.joinAward")}</GhostButton>
             </form>
           </Card>
         </section>
@@ -156,7 +164,7 @@ export function DashboardPage() {
 
       {openVoting.length > 0 ? (
         <section className="mt-10">
-          <h2 className="text-2xl font-bold">Votações abertas</h2>
+          <h2 className="text-2xl font-bold">{t("dashboard.openVoting")}</h2>
           <div className="mt-4 grid gap-4 sm:grid-cols-2">
             {openVoting.map((award) => <AwardCard key={award.id} award={award} />)}
           </div>
@@ -165,10 +173,10 @@ export function DashboardPage() {
 
       {user ? (
         <section className="mt-10">
-          <h2 className="text-2xl font-bold">Minhas premiações</h2>
+          <h2 className="text-2xl font-bold">{t("dashboard.myAwards")}</h2>
           {awards !== null && mine.length === 0 ? (
             <div className="mt-4">
-              <Empty title="Nenhuma premiação ainda" hint="Crie a primeira ou entre com um código de convite." />
+              <Empty title={t("dashboard.emptyTitle")} hint={t("dashboard.emptyHint")} />
             </div>
           ) : (
             <div className="mt-4 grid gap-4 sm:grid-cols-2">
@@ -180,7 +188,7 @@ export function DashboardPage() {
 
       {publicOnes.length > 0 ? (
         <section className="mt-10">
-          <h2 className="text-2xl font-bold">Premiações públicas</h2>
+          <h2 className="text-2xl font-bold">{t("dashboard.publicAwards")}</h2>
           <div className="mt-4 grid gap-4 sm:grid-cols-2">
             {publicOnes.map((award) => <AwardCard key={award.id} award={award} />)}
           </div>

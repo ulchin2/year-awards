@@ -4,8 +4,10 @@ import { patch, type User } from "../lib/api";
 import { useAuth } from "../lib/auth";
 import { Avatar, Card, ErrorNote, Field, GhostButton, GoldButton } from "../components/ui";
 import { ImageUpload } from "../components/ImageUpload";
+import { useTranslation } from "../i18n";
 
 export function ProfilePage() {
+  const { t } = useTranslation();
   const { user, refresh, logout } = useAuth();
   const navigate = useNavigate();
   const [name, setName] = useState("");
@@ -26,7 +28,7 @@ export function ProfilePage() {
   if (!user) {
     return (
       <main className="mx-auto max-w-md px-4 py-14 text-center">
-        <p>Faça login para ver seu perfil.</p>
+        <p>{t("profile.loginRequired")}</p>
       </main>
     );
   }
@@ -43,9 +45,9 @@ export function ProfilePage() {
         photoUrl: photoUrl || null,
       });
       await refresh();
-      setNotice("Perfil atualizado.");
+      setNotice(t("profile.updated"));
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Erro ao salvar.");
+      setError(err instanceof Error ? err.message : t("profile.saveError"));
     } finally {
       setBusy(false);
     }
@@ -53,7 +55,7 @@ export function ProfilePage() {
 
   return (
     <main className="mx-auto max-w-md px-4 py-12">
-      <h1 className="gold-text text-center text-4xl font-bold">Seu perfil</h1>
+      <h1 className="gold-text text-center text-4xl font-bold">{t("profile.title")}</h1>
       <div className="mt-8">
         <Card>
           <div className="flex items-center gap-4">
@@ -64,12 +66,12 @@ export function ProfilePage() {
             </div>
           </div>
           <form onSubmit={submit} className="mt-6 space-y-4">
-            <Field label="Nome" required value={name} onChange={(e) => setName(e.target.value)} />
-            <Field label="Apelido" value={nickname} onChange={(e) => setNickname(e.target.value)} />
-            <ImageUpload label="Foto do perfil" value={photoUrl} onChange={setPhotoUrl} />
+            <Field label={t("common.name")} required value={name} onChange={(e) => setName(e.target.value)} />
+            <Field label={t("common.nickname")} value={nickname} onChange={(e) => setNickname(e.target.value)} />
+            <ImageUpload label={t("profile.photo")} value={photoUrl} onChange={setPhotoUrl} />
             <ErrorNote message={error} />
             {notice ? <p className="text-sm text-[#f0d98c]">{notice}</p> : null}
-            <GoldButton type="submit" disabled={busy} className="w-full">Salvar perfil</GoldButton>
+            <GoldButton type="submit" disabled={busy} className="w-full">{t("profile.save")}</GoldButton>
           </form>
           <div className="mt-4 text-center">
             <GhostButton
@@ -77,7 +79,7 @@ export function ProfilePage() {
                 void logout().then(() => navigate("/login"));
               }}
             >
-              Sair
+              {t("common.logout")}
             </GhostButton>
           </div>
         </Card>
