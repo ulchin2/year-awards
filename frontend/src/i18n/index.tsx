@@ -82,7 +82,18 @@ export function getStoredLocale(): string {
     const stored = window.localStorage.getItem(STORAGE_KEY);
     if (stored && stored in locales) return stored;
   } catch {
-    // storage unavailable (private mode etc.) — use the default
+    // storage unavailable (private mode etc.) — fall through to detection
+  }
+  // First visit: match the browser language against the available locales
+  // (en-US -> en, pt-PT -> pt-BR). An explicit choice above always wins.
+  for (const preferred of navigator.languages ?? [navigator.language]) {
+    if (!preferred) continue;
+    if (preferred in locales) return preferred;
+    const base = preferred.split("-")[0]?.toLowerCase();
+    const match = Object.keys(locales).find(
+      (code) => code.split("-")[0]?.toLowerCase() === base,
+    );
+    if (match) return match;
   }
   return DEFAULT_LOCALE;
 }

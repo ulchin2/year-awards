@@ -369,7 +369,8 @@ export function CeremonyPage() {
                           className="flex items-center justify-between rounded-xl border border-white/10 bg-black/30 px-4 py-2"
                         >
                           <span>
-                            {nominee.rank}º {nominee.displayName}
+                            {t("ceremony.rank", { rank: formatNumber(nominee.rank ?? 0) })}{" "}
+                            {nominee.displayName}
                             {nominee.tied ? ` ${t("ceremony.tied")}` : ""}
                           </span>
                           <span className="text-[#f0d98c]">

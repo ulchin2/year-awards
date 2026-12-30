@@ -239,7 +239,8 @@
     "openEnvelopeLabel": "Abrir o envelope da categoria {{name}}",
     "opening": "Abrindo…",
     "openEnvelope": "Abrir o envelope",
-    "projectorHint": "Espaço ou clique avança · ideal pro projetor em tela cheia"
+    "projectorHint": "Espaço ou clique avança · ideal pro projetor em tela cheia",
+    "rank": "{{rank}}º"
   },
   "image": {
     "error": "Não consegui usar essa foto.",

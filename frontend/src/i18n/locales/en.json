@@ -239,7 +239,8 @@
     "openEnvelopeLabel": "Open the envelope for the {{name}} category",
     "opening": "Opening…",
     "openEnvelope": "Open the envelope",
-    "projectorHint": "Space or click to advance · great for the projector in fullscreen"
+    "projectorHint": "Space or click to advance · great for the projector in fullscreen",
+    "rank": "#{{rank}}"
   },
   "image": {
     "error": "I couldn't use that photo.",
