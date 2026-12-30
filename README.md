@@ -123,9 +123,24 @@ year-awards/
 │       ├── middleware/auth.ts # sessão e papéis
 │       └── routes/            # auth + awards (categorias, indicações, votos)
 ├── frontend/
-│   └── src/pages/             # Dashboard, AwardDetail, Ceremony, Auth, Profile, Join
+│   └── src/
+│       ├── pages/             # Dashboard, AwardDetail, Ceremony, Auth, Profile, Join
+│       └── i18n/locales/      # traduções: pt-BR.json, en.json (adicione a sua!)
 └── docker-compose.yml         # PostgreSQL local
 ```
+
+## Traduções / Translations
+
+O app fala português (pt-BR) e inglês, com seletor de idioma no topo, e
+aceita traduções da comunidade: cada idioma é um arquivo JSON em
+`frontend/src/i18n/locales/`. Quer ver o Year Awards no seu idioma?
+O passo a passo está em [docs/translations.md](docs/translations.md) —
+copiar o `pt-BR.json`, traduzir os valores, registrar o idioma e abrir um PR.
+
+The app speaks Portuguese (pt-BR) and English, with a language switcher in
+the header, and welcomes community translations: each language is one JSON
+file in `frontend/src/i18n/locales/`. See
+[docs/translations.md](docs/translations.md) to add yours.
 
 ## Roadmap
 
